@@ -4,7 +4,8 @@
 export const SITE = {
   name: 'Marco Conciatori',
   // Default meta description; pages can pass their own.
-  description: 'Personal site of Marco Conciatori.',
+  description:
+    'Marco Conciatori: machine learning engineer and AI researcher. Projects, publications and CV.',
   lang: 'en',
 };
 
@@ -17,7 +18,9 @@ export const NAV: { label: string; href: string }[] = [
 
 // Contact and profile links, shown in the footer and on the home page.
 // Only public channels: no phone number or address.
-// TODO: add email and LinkedIn once Marco confirms which to show.
+// TODO(Marco): add an email ({ label: 'Email', href: 'mailto:...' }) if wanted.
 export const LINKS: { label: string; href: string }[] = [
   { label: 'GitHub', href: 'https://github.com/marco-conciatori-public' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/marco-conciatori-545a47196/' },
+  { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=zkNBPBsAAAAJ' },
 ];

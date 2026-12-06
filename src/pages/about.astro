@@ -1,16 +1,249 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { LINKS } from '../site';
+
+const scholar = LINKS.find((link) => link.label === 'Google Scholar');
+
+const experience = [
+  {
+    role: 'Machine Learning Engineer',
+    org: 'Miningful',
+    when: 'Feb 2026 – present',
+    points: [
+      'Chain-RF: an algorithm for data compression and anomaly detection in high-dimensional experiment data.',
+      'Document intelligence: automated pipelines that extract data from historical and current PDF literature in archaeology and agronomy.',
+      'Computer vision: a classification pipeline that identifies bird species, sex and bone type from photographs.',
+    ],
+  },
+];
+
+const education = [
+  {
+    role: 'PhD in Civil Engineering and Architecture',
+    org: 'University of Parma',
+    when: '2025',
+    note: 'Thesis: Forecasting landslide behavior with Deep Learning algorithms for Early Warning purposes.',
+  },
+  {
+    role: "Master's Degree in Computer Science",
+    org: 'University of Bologna',
+    when: '2019',
+    note: 'Thesis: Application of Deep Learning techniques to the Atari games.',
+  },
+];
+
+const publications = [
+  {
+    title:
+      'Improving the quality evaluation process of machine learning algorithms applied to landslide time series analysis',
+    venue: 'Computers & Geosciences',
+    year: 2024,
+  },
+  {
+    title: 'Plant Species Classification and Biodiversity Estimation from UAV Images with Deep Learning',
+    venue: 'Remote Sensing',
+    year: 2024,
+  },
+  {
+    title: 'Using UAV RGB Images for Assessing Tree Species Diversity in Elevation Gradient of Zao Mountains',
+    venue: 'Remote Sensing',
+    year: 2024,
+  },
+];
+
+const skills = [
+  { label: 'Programming', value: 'Python' },
+  { label: 'Machine learning', value: 'Neural networks, computer vision' },
+  { label: 'Frameworks', value: 'PyTorch, TensorFlow, Keras' },
+  { label: 'Data', value: 'NumPy, scikit-learn, Pandas' },
+  { label: 'Robotics', value: 'ROS 2' },
+  { label: 'Languages', value: 'Italian (native), English (C1), Japanese (A2)' },
+];
 ---
 
-<BaseLayout title="About" description="About Marco Conciatori.">
+<BaseLayout title="About" description="About Marco Conciatori: background, experience, publications.">
   <div class="container">
     <header class="page-head">
       <h1>About</h1>
     </header>
 
-    <!-- TODO(Marco): bio: current role, background, interests, what work I'm looking for. -->
-    <section class="section prose">
-      <p>Bio goes here.</p>
+    <section class="section prose" aria-label="Bio">
+      <p>
+        I'm a machine learning engineer at Miningful, based in Parma, Italy. I studied Computer
+        Science at the University of Bologna, focusing on artificial intelligence, then did a PhD at
+        the University of Parma on forecasting landslides with neural networks.
+      </p>
+      <p>
+        Along the way I worked on other machine learning projects: identifying tree species from
+        drone images, during an exchange with Yamagata University in Japan, and counting people and
+        vehicles in camera footage for an EU project. They're described on the <a href="/projects/"
+          >projects page</a
+        >.
+      </p>
+      <p>
+        Outside work I build robots, <a href="/projects/#mantis">Mantis</a> being the latest. My personal
+        interests are AI and physics, in particular research toward artificial general intelligence.
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="experience-title">
+      <h2 class="section-title" id="experience-title">Experience</h2>
+      {
+        experience.map((item) => (
+          <article class="entry">
+            <h3>{item.role}</h3>
+            <p class="meta">
+              {item.org} · {item.when}
+            </p>
+            <ul>
+              {item.points.map((point) => (
+                <li>{point}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </section>
+
+    <section class="section" aria-labelledby="education-title">
+      <h2 class="section-title" id="education-title">Education</h2>
+      {
+        education.map((item) => (
+          <article class="entry">
+            <h3>{item.role}</h3>
+            <p class="meta">
+              {item.org} · {item.when}
+            </p>
+            <p>{item.note}</p>
+          </article>
+        ))
+      }
+    </section>
+
+    <section class="section" aria-labelledby="publications-title">
+      <h2 class="section-title" id="publications-title">Publications</h2>
+      <ol class="publications">
+        {
+          publications.map((pub) => (
+            <li>
+              <span class="pub-title">{pub.title}</span>
+              <span class="meta">
+                <cite>{pub.venue}</cite>, {pub.year}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="after-list">
+        Also four conference papers and an abstract at GeoENV2022.{' '}
+        {scholar && <a href={scholar.href}>Full list on Google Scholar</a>}
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="skills-title">
+      <h2 class="section-title" id="skills-title">Skills</h2>
+      <dl class="skills">
+        {
+          skills.map((skill) => (
+            <div>
+              <dt>{skill.label}</dt>
+              <dd>{skill.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="after-list">
+        In high school I took part in the Mathematics, Physics and Informatics Olympiads and in the
+        Transalpine Mathematics Rally.
+      </p>
     </section>
   </div>
 </BaseLayout>
+
+<style>
+  .entry + .entry {
+    margin-top: var(--space-5);
+  }
+
+  .meta {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .entry .meta {
+    margin-top: var(--space-1);
+  }
+
+  .entry > p:not(.meta),
+  .entry ul {
+    margin-top: var(--space-3);
+  }
+
+  .entry ul {
+    padding-left: 1.25em;
+  }
+
+  .entry li + li {
+    margin-top: var(--space-2);
+  }
+
+  .publications {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .publications li + li {
+    margin-top: var(--space-4);
+  }
+
+  .pub-title {
+    display: block;
+  }
+
+  .publications .meta {
+    display: block;
+    margin-top: var(--space-1);
+  }
+
+  cite {
+    font-style: italic;
+  }
+
+  .after-list {
+    margin-top: var(--space-5);
+    color: var(--muted);
+  }
+
+  .skills {
+    margin: 0;
+  }
+
+  .skills div {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+  }
+
+  .skills div + div {
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--muted);
+    font-size: var(--text-sm);
+    padding-top: 0.15em;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @media (max-width: 30rem) {
+    .skills div {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>

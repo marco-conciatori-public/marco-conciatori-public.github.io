@@ -11,8 +11,10 @@ const featured = (await getProjects()).filter((p) => p.data.featured);
   <div class="container">
     <section class="page-head">
       <h1>{SITE.name}</h1>
-      <!-- TODO(Marco): one or two sentences: what I do, and what I'm looking for. -->
-      <p class="lead">Short introduction goes here: what I do and what I'm looking for.</p>
+      <p class="lead">
+        Machine learning engineer and AI researcher. PhD on forecasting landslides with neural
+        networks; now building machine learning systems at Miningful. In my own time I build robots.
+      </p>
       <ul class="link-row contact">
         {
           LINKS.map((link) => (
