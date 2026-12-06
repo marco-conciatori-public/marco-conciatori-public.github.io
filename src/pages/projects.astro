@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectEntry from '../components/ProjectEntry.astro';
+import { getProjects } from '../projects';
+
+const projects = await getProjects();
+---
+
+<BaseLayout title="Projects" description="Projects by Marco Conciatori.">
+  <div class="container">
+    <header class="page-head">
+      <h1>Projects</h1>
+      <!-- TODO(Marco): optional one-line intro to the list. -->
+    </header>
+
+    <section class="section" aria-label="Project list">
+      {projects.map((project) => <ProjectEntry project={project} full />)}
+    </section>
+  </div>
+</BaseLayout>

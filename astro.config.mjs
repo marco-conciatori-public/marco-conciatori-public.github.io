@@ -1,0 +1,12 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+// https://docs.astro.build/en/reference/configuration-reference/
+export default defineConfig({
+  // Absolute URL of the deployed site: used for canonical links and the
+  // sitemap. This repo becomes the GitHub user site, served at the domain
+  // root, so there is no `base` path. Change this when a custom domain is set.
+  site: 'https://marco-conciatori-public.github.io',
+  integrations: [sitemap()],
+});

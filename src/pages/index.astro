@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectEntry from '../components/ProjectEntry.astro';
+import { LINKS, SITE } from '../site';
+import { getProjects } from '../projects';
+
+const featured = (await getProjects()).filter((p) => p.data.featured);
+---
+
+<BaseLayout>
+  <div class="container">
+    <section class="page-head">
+      <h1>{SITE.name}</h1>
+      <!-- TODO(Marco): one or two sentences: what I do, and what I'm looking for. -->
+      <p class="lead">Short introduction goes here: what I do and what I'm looking for.</p>
+      <ul class="link-row contact">
+        {
+          LINKS.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    {
+      featured.length > 0 && (
+        <section class="section" aria-labelledby="featured-title">
+          <h2 class="section-title" id="featured-title">
+            Selected projects
+          </h2>
+          {featured.map((project) => (
+            <ProjectEntry project={project} level="h3" />
+          ))}
+          <p class="more">
+            <a href="/projects/">All projects</a>
+          </p>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .contact {
+    margin-top: var(--space-4);
+  }
+
+  .more {
+    margin-top: var(--space-5);
+    font-size: var(--text-sm);
+  }
+</style>

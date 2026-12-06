@@ -1,0 +1,107 @@
+---
+// One project from the `projects` collection: title, outcome summary, links,
+// stack labels and, with `full`, the optional image and Markdown write-up.
+import { Image } from 'astro:assets';
+import { render, type CollectionEntry } from 'astro:content';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  // Show the image and Markdown body too (Projects page), not just the summary.
+  full?: boolean;
+  // Heading level, so the entry fits the page's outline.
+  level?: 'h2' | 'h3';
+}
+
+const { project, full = false, level = 'h2' } = Astro.props;
+const { title, summary, stack, links, image, imageAlt } = project.data;
+const { Content } = await render(project);
+const Heading = level;
+---
+
+<article class="project" id={project.id}>
+  <Heading class="title">{title}</Heading>
+  <p class="summary">{summary}</p>
+
+  {
+    (links.site || links.code) && (
+      <ul class="link-row links">
+        {links.site && (
+          <li>
+            <a href={links.site}>Project site</a>
+          </li>
+        )}
+        {links.code && (
+          <li>
+            <a href={links.code}>Code</a>
+          </li>
+        )}
+      </ul>
+    )
+  }
+
+  {
+    stack.length > 0 && (
+      <ul class="stack" aria-label="Main technologies">
+        {stack.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    )
+  }
+
+  {full && image && <Image class="image" src={image} alt={imageAlt ?? ''} width={1344} />}
+
+  {
+    full && project.body?.trim() && (
+      <div class="prose body">
+        <Content />
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .project + .project {
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .summary {
+    margin-top: var(--space-2);
+  }
+
+  .links {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+  }
+
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    color: var(--muted);
+  }
+
+  .image {
+    margin-top: var(--space-4);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+
+  .body {
+    margin-top: var(--space-4);
+  }
+</style>

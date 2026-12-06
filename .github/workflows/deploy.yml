@@ -1,12 +1,13 @@
 name: Build and deploy site
 
-# Build Tailwind CSS, build the Jekyll site, and deploy to GitHub Pages.
+# Build the Astro site and deploy it to GitHub Pages on every push to main.
+# Requires Settings -> Pages -> Source = "GitHub Actions" on the repository.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Permissions required by the GitHub Pages deployment action.
+# Permissions required by the GitHub Pages deployment.
 permissions:
   contents: read
   pages: write
@@ -22,38 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      # Installs dependencies from package-lock.json (npm ci), runs
+      # `npm run build`, and uploads dist/ as the Pages artifact.
+      - name: Install, build and upload
+        uses: withastro/action@v6
         with:
-          node-version: 22
-          cache: npm
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      # Generate assets/css/tailwind.css BEFORE Jekyll runs, so Jekyll copies it.
-      - name: Build Tailwind CSS
-        run: npm run build:css
-
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-
-      - name: Configure Pages
-        id: pages
-        uses: actions/configure-pages@v5
-
-      - name: Build with Jekyll
-        run: bundle exec jekyll build
-        env:
-          JEKYLL_ENV: production
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          node-version: 24
 
   deploy:
     needs: build
@@ -64,4 +41,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

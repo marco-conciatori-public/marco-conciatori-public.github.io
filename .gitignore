@@ -3,11 +3,14 @@
 
 CLAUDE.md
 
-# Jekyll build output (only created if you build the site locally)
-_site/
-.jekyll-cache/
-.sass-cache/
+# Astro build output and generated types
+dist/
+.astro/
 
-# Node / Tailwind: dependencies and the generated CSS (rebuilt by CI on every push)
+# Dependencies
 node_modules/
-assets/css/tailwind.css
+
+# Logs and environment files
+npm-debug.log*
+.env
+.env.production

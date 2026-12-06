@@ -1,0 +1,46 @@
+---
+// Site footer: contact links from src/site.ts and the copyright line.
+import { LINKS, SITE } from '../site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container inner">
+    <ul class="link-row">
+      {
+        LINKS.map((link) => (
+          <li>
+            <a href={link.href}>{link.label}</a>
+          </li>
+        ))
+      }
+    </ul>
+    <p>&copy; {year} {SITE.name}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--line);
+    margin-top: var(--space-6);
+  }
+
+  .inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-5);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  a {
+    color: var(--muted);
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+</style>
