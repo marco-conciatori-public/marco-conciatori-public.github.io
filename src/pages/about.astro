@@ -52,15 +52,6 @@ const publications = [
     year: 2024,
   },
 ];
-
-const skills = [
-  { label: 'Programming', value: 'Python' },
-  { label: 'Machine learning', value: 'Neural networks, computer vision' },
-  { label: 'Frameworks', value: 'PyTorch, TensorFlow, Keras' },
-  { label: 'Data', value: 'NumPy, scikit-learn, Pandas' },
-  { label: 'Robotics', value: 'ROS 2' },
-  { label: 'Languages', value: 'Italian (native), English (C1), Japanese (A2)' },
-];
 ---
 
 <BaseLayout title="About" description="About Marco Conciatori: background, experience, publications.">
@@ -157,26 +148,6 @@ const skills = [
       </p>
       </div>
     </section>
-
-    <section class="section" aria-labelledby="skills-title">
-      <h2 class="section-title" id="skills-title">Skills</h2>
-      <div class="section-body">
-      <dl class="skills">
-        {
-          skills.map((skill) => (
-            <div>
-              <dt>{skill.label}</dt>
-              <dd>{skill.value}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      <p class="after-list">
-        In high school I took part in the Mathematics, Physics and Informatics Olympiads and in the
-        Transalpine Mathematics Rally.
-      </p>
-      </div>
-    </section>
   </div>
 </BaseLayout>
 
@@ -233,37 +204,5 @@ const skills = [
   .after-list {
     margin-top: var(--space-5);
     color: var(--muted);
-  }
-
-  .skills {
-    margin: 0;
-  }
-
-  .skills div {
-    display: grid;
-    grid-template-columns: 10rem 1fr;
-    gap: var(--space-3);
-    padding-block: var(--space-2);
-  }
-
-  .skills div + div {
-    border-top: 1px solid var(--line);
-  }
-
-  dt {
-    color: var(--muted);
-    font-size: var(--text-sm);
-    padding-top: 0.15em;
-  }
-
-  dd {
-    margin: 0;
-  }
-
-  @media (max-width: 30rem) {
-    .skills div {
-      grid-template-columns: 1fr;
-      gap: 0;
-    }
   }
 </style>
