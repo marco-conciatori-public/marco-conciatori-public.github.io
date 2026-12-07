@@ -2,16 +2,19 @@
 // icon font or script. Sources:
 // - Font Awesome Free (https://fontawesome.com), licensed CC BY 4.0
 //   (https://fontawesome.com/license/free).
-// - Gmail: Google's current (2020) multicolour logo, the shapes and colours of
-//   the public SVG on Wikimedia Commons ("Gmail icon (2020).svg"). Font Awesome
-//   has no Gmail logo; Marco wanted the full-colour one.
+// - Gmail and Google Scholar: their current multicolour logos, drawn by hand
+//   from the shapes and colours of the public SVGs on Wikimedia Commons
+//   ("Gmail icon (2020).svg", "Google Scholar logo.svg"); Scholar's colours
+//   checked against scholar.google.com's favicon. Font Awesome has no Gmail
+//   logo and only a one-colour Scholar one; Marco wanted the full colours.
 //
 // Colours: brand logos use their official colours; GitHub's logo is black
-// (white on dark), so it follows the text colour. A shape without `fill` takes
-// the icon's `color`, or else the colour of its link (CV).
+// (white on dark), so it follows the text colour. The CV is a PDF icon in the
+// usual PDF red. A shape without `fill` takes the icon's `color`, or else the
+// colour of its link.
 import type { IconDefinition } from '@fortawesome/free-brands-svg-icons';
-import { faGithub, faGoogleScholar, faLinkedin, faOrcid } from '@fortawesome/free-brands-svg-icons';
-import { faFileLines } from '@fortawesome/free-solid-svg-icons';
+import { faGithub, faLinkedin, faOrcid } from '@fortawesome/free-brands-svg-icons';
+import { faFilePdf } from '@fortawesome/free-solid-svg-icons';
 
 type SiteIcon = { viewBox: string; paths: { d: string; fill?: string }[]; color?: string };
 
@@ -31,12 +34,22 @@ const gmail: SiteIcon = {
   ],
 };
 
+const scholar: SiteIcon = {
+  viewBox: '0 0 512 512',
+  paths: [
+    { fill: '#4285f4', d: 'M256 411.12 0 202.667 256 0z' },
+    { fill: '#356ac3', d: 'm256 411.12 256-208.453L256 0z' },
+    { fill: '#a0c3ff', d: 'M106.667 362.667a149.333 149.333 0 1 0 298.666 0 149.333 149.333 0 1 0-298.666 0' },
+    { fill: '#76a7fa', d: 'M121.037 298.667c23.968-50.453 75.392-85.334 134.963-85.334s110.995 34.881 134.963 85.334z' },
+  ],
+};
+
 export const icons = {
-  cv: fa(faFileLines),
+  cv: fa(faFilePdf, '#e5252a'),
   email: gmail,
   github: fa(faGithub, 'var(--text)'),
   linkedin: fa(faLinkedin, '#0a66c2'),
-  scholar: fa(faGoogleScholar, '#4285f4'),
+  scholar,
   orcid: fa(faOrcid, '#a6ce39'),
 } satisfies Record<string, SiteIcon>;
 
