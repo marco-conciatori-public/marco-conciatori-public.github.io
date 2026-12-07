@@ -10,6 +10,6 @@ image: ./landslide-forecasting.jpg
 imageAlt: A landslide monitoring station on a hillside among olive trees, a grey data-logger box and a small solar panel on a pole, with a cable running into the ground.
 ---
 
-The models take several monitored quantities at once: displacement, water level, rainfall and atmospheric pressure. Along the way I tested different network architectures, designed a loss function and evaluation metrics for the problem, balanced and augmented the data, and converted the time series into images so that image-classification networks could be used on them.
+Most of the monitoring data was collected by [ASE (Advanced Slope Engineering)](https://www.aseltd.eu/en/), who also took the photo. The models take several monitored quantities at once: displacement, water level, rainfall and atmospheric pressure. Along the way I tested different network architectures, designed a loss function and evaluation metrics for the problem, balanced and augmented the data, and converted the time series into images so that image-classification networks could be used on them.
 
 The public code is the evaluation method, published in *Computers & Geosciences* (2024): metrics computed from the confusion matrix, which work for both classification and regression models (regression outputs are binned with thresholds), so different kinds of model can be compared on the same terms.
