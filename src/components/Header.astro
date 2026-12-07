@@ -1,5 +1,6 @@
 ---
 // Site header: name (links home) and the main navigation from src/site.ts.
+import Icon from './Icon.astro';
 import Link from './Link.astro';
 import { NAV, SITE } from '../site';
 
@@ -23,8 +24,37 @@ const isCurrent = (href: string) => href !== '/' && path.startsWith(href);
         }
       </ul>
     </nav>
+    <!-- Light/dark switch. Hidden until its script runs (it needs JS). -->
+    <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+      <Icon name="moon" class="moon" />
+      <Icon name="sun" class="sun" />
+    </button>
   </div>
 </header>
+
+<script>
+  // Toggles light/dark and remembers the choice (localStorage 'theme').
+  // Until the visitor uses it, the site follows the system setting.
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ?? (systemDark.matches ? 'dark' : 'light')) === 'dark';
+
+  if (button) {
+    const sync = () => button.setAttribute('aria-pressed', String(isDark()));
+    button.addEventListener('click', () => {
+      const theme = isDark() ? 'light' : 'dark';
+      root.dataset.theme = theme;
+      try {
+        localStorage.setItem('theme', theme);
+      } catch {}
+      sync();
+    });
+    systemDark.addEventListener('change', sync);
+    sync();
+    button.hidden = false;
+  }
+</script>
 
 <style>
   .site-header {
@@ -34,7 +64,7 @@ const isCurrent = (href: string) => href !== '/' && path.startsWith(href);
   .bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
     padding-block: var(--space-4);
@@ -43,6 +73,39 @@ const isCurrent = (href: string) => href !== '/' && path.startsWith(href);
   a {
     color: var(--text);
     text-decoration: none;
+  }
+
+  nav {
+    margin-left: auto;
+  }
+
+  .theme-toggle {
+    display: inline-flex;
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .theme-toggle[hidden] {
+    display: none;
+  }
+
+  .theme-toggle:hover {
+    color: var(--text);
+  }
+
+  /* Show the moon in light mode (switch to dark), the sun in dark mode. */
+  .theme-toggle :global(.sun),
+  .theme-toggle[aria-pressed='true'] :global(.moon) {
+    display: none;
+  }
+
+  .theme-toggle[aria-pressed='true'] :global(.sun) {
+    display: block;
   }
 
   .home {

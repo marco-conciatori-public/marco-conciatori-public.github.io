@@ -5,18 +5,20 @@
  *
  * Direction: calm and neutral, typography-led. Neutral paper and ink, one
  * muted blue accent, a serif for headings, a sans for reading, a mono only
- * for small technical labels. Light and dark follow the system setting.
+ * for small technical labels. Light and dark follow the system setting,
+ * unless the visitor picks one with the header switch (Header.astro), which
+ * sets data-theme="light" | "dark" on <html> (BaseLayout.astro restores it).
  */
 
 :root {
-  /* Palette (light) */
-  --bg: #f8f8f6;
-  --text: #1b1c1e;
-  --muted: #5d6166;
-  --line: #e2e2de;
-  --accent: #2f5d8a;
-  --accent-hover: #1f4268;
-  --tag-bg: #eeeeea;
+  /* Palette: light-dark(light value, dark value), resolved by color-scheme. */
+  --bg: light-dark(#f8f8f6, #141517);
+  --text: light-dark(#1b1c1e, #e6e6e3);
+  --muted: light-dark(#5d6166, #a3a6ab);
+  --line: light-dark(#e2e2de, #2d2f33);
+  --accent: light-dark(#2f5d8a, #8fb4dc);
+  --accent-hover: light-dark(#1f4268, #b5cfea);
+  --tag-bg: light-dark(#eeeeea, #212226);
 
   /* Type */
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
@@ -46,16 +48,12 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141517;
-    --text: #e6e6e3;
-    --muted: #a3a6ab;
-    --line: #2d2f33;
-    --accent: #8fb4dc;
-    --accent-hover: #b5cfea;
-    --tag-bg: #212226;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 /* ---------- Base ---------- */
