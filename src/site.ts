@@ -31,8 +31,8 @@ export const EMAIL: SiteLink = { label: EMAIL_ADDRESS, href: `mailto:${EMAIL_ADD
 
 export const LINKS: SiteLink[] = [
   EMAIL,
-  { label: 'GitHub', href: 'https://github.com/marco-conciatori-public', icon: 'github' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/marco-conciatori-545a47196/', icon: 'linkedin' },
+  { label: 'GitHub', href: 'https://github.com/marco-conciatori-public', icon: 'github' },
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=zkNBPBsAAAAJ', icon: 'scholar' },
   { label: 'ORCID', href: 'https://orcid.org/0000-0002-8254-0347', icon: 'orcid' },
 ];

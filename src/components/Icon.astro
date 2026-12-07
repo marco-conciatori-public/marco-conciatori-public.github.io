@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { name, class: className } = Astro.props;
-const { width, height, path, color } = icons[name];
+const { viewBox, paths, color }: { viewBox: string; paths: { d: string; fill?: string }[]; color?: string } = icons[name];
 ---
 
-<svg class:list={['icon', className]} viewBox={`0 0 ${width} ${height}`} style={color && `color: ${color}`} aria-hidden="true" focusable="false"><path fill="currentColor" d={path} /></svg>
+<svg class:list={['icon', className]} viewBox={viewBox} style={color && `color: ${color}`} aria-hidden="true" focusable="false">{paths.map(({ d, fill }) => <path fill={fill ?? 'currentColor'} d={d} />)}</svg>
