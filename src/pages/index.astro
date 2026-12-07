@@ -1,29 +1,43 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectEntry from '../components/ProjectEntry.astro';
-import { LINKS, SITE } from '../site';
+import { CV, LINKS, SITE } from '../site';
 import { getProjects } from '../projects';
+import portrait from '../assets/portrait.jpg';
 
 const featured = (await getProjects()).filter((p) => p.data.featured);
+const heroLinks = [CV, ...LINKS];
 ---
 
 <BaseLayout>
   <div class="container">
-    <section class="page-head">
-      <h1>{SITE.name}</h1>
-      <p class="lead">
-        Machine learning engineer and AI researcher. PhD on forecasting landslides with neural
-        networks; now building machine learning systems at Miningful. In my own time I build robots.
-      </p>
-      <ul class="link-row contact">
-        {
-          LINKS.map((link) => (
-            <li>
-              <a href={link.href}>{link.label}</a>
-            </li>
-          ))
-        }
-      </ul>
+    <section class="page-head hero">
+      <Image
+        class="portrait"
+        src={portrait}
+        alt="Portrait of Marco Conciatori"
+        widths={[160, 320]}
+        sizes="160px"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <div class="intro">
+        <h1>{SITE.name}</h1>
+        <p class="lead">
+          Machine learning engineer and AI researcher. PhD on forecasting landslides with neural
+          networks; now building machine learning systems at Miningful. In my own time I build robots.
+        </p>
+        <ul class="link-row contact">
+          {
+            heroLinks.map((link) => (
+              <li>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </section>
 
     {
@@ -45,6 +59,19 @@ const featured = (await getProjects()).filter((p) => p.data.featured);
 </BaseLayout>
 
 <style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .portrait {
+    width: 7rem;
+    height: 7rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
   .contact {
     margin-top: var(--space-4);
   }
@@ -52,5 +79,22 @@ const featured = (await getProjects()).filter((p) => p.data.featured);
   .more {
     margin-top: var(--space-5);
     font-size: var(--text-sm);
+  }
+
+  /* Wide screens: portrait to the right of the name and intro. */
+  @media (min-width: 44rem) {
+    .hero {
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-5);
+    }
+
+    .portrait {
+      width: 10rem;
+      height: 10rem;
+      flex-shrink: 0;
+      margin-top: var(--space-2);
+    }
   }
 </style>
