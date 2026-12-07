@@ -25,8 +25,12 @@ export const NAV: SiteLink[] = [
 
 // Contact and profile links, shown in the footer and on the home page.
 // Only public channels: no phone number or address.
+// The address is shown as the link text, so visitors can read and copy it.
+const EMAIL_ADDRESS = 'conciatori.marco91@gmail.com';
+export const EMAIL: SiteLink = { label: EMAIL_ADDRESS, href: `mailto:${EMAIL_ADDRESS}`, icon: 'email' };
+
 export const LINKS: SiteLink[] = [
-  { label: 'Email', href: 'mailto:conciatori.marco91@gmail.com', icon: 'email' },
+  EMAIL,
   { label: 'GitHub', href: 'https://github.com/marco-conciatori-public', icon: 'github' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/marco-conciatori-545a47196/', icon: 'linkedin' },
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=zkNBPBsAAAAJ', icon: 'scholar' },
