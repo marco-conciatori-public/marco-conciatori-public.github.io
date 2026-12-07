@@ -50,6 +50,16 @@ const pdf: SiteIcon = {
   ],
 };
 
+// LinkedIn's "in" is cut out of the blue square; a white square behind it
+// (inset 32 units, inside the rounded corners) makes the letters white on any
+// background, like the official logo. Marco first kept them see-through, then
+// asked for white.
+const linkedinBlue = fa(faLinkedin, '#0a66c2');
+const linkedin: SiteIcon = {
+  ...linkedinBlue,
+  paths: [{ fill: '#ffffff', d: 'M32 64h384v384H32z' }, ...linkedinBlue.paths],
+};
+
 const scholar: SiteIcon = {
   viewBox: '0 0 512 512',
   paths: [
@@ -64,7 +74,7 @@ export const icons = {
   cv: pdf,
   email: gmail,
   github: fa(faGithub, 'var(--text)'),
-  linkedin: fa(faLinkedin, '#0a66c2'),
+  linkedin,
   scholar,
   orcid: fa(faOrcid, '#a6ce39'),
   // Theme switch in the header; they follow the text colour.
