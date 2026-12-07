@@ -207,7 +207,7 @@ code {
 
 .section-title {
   font-family: var(--font-sans);
-  font-size: var(--text-sm);
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0.02em;
   line-height: 1.65;
