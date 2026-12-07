@@ -5,6 +5,7 @@
 //   left; summary and Markdown write-up on the right); for the Projects page.
 import { Image } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
+import Link from './Link.astro';
 
 interface Props {
   project: CollectionEntry<'projects'>;
@@ -29,12 +30,12 @@ const Heading = level;
         <ul class="link-row links">
           {links.site && (
             <li>
-              <a href={links.site}>Project site</a>
+              <Link href={links.site}>Project site</Link>
             </li>
           )}
           {links.code && (
             <li>
-              <a href={links.code}>Code</a>
+              <Link href={links.code}>Code</Link>
             </li>
           )}
         </ul>

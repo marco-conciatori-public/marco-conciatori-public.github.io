@@ -1,5 +1,6 @@
 ---
 // Site header: name (links home) and the main navigation from src/site.ts.
+import Link from './Link.astro';
 import { NAV, SITE } from '../site';
 
 const path = Astro.url.pathname;
@@ -14,9 +15,9 @@ const isCurrent = (href: string) => href !== '/' && path.startsWith(href);
         {
           NAV.map((item) => (
             <li>
-              <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+              <Link href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
                 {item.label}
-              </a>
+              </Link>
             </li>
           ))
         }
@@ -60,17 +61,18 @@ const isCurrent = (href: string) => href !== '/' && path.startsWith(href);
     font-size: var(--text-sm);
   }
 
-  nav a {
+  nav :global(a) {
     color: var(--muted);
+    text-decoration: none;
     padding-block: var(--space-1);
   }
 
-  nav a:hover,
-  nav a[aria-current='page'] {
+  nav :global(a:hover),
+  nav :global(a[aria-current='page']) {
     color: var(--text);
   }
 
-  nav a[aria-current='page'] {
+  nav :global(a[aria-current='page']) {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;

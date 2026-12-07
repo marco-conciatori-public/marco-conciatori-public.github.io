@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectEntry from '../components/ProjectEntry.astro';
+import Link from '../components/Link.astro';
 import { CV, LINKS, SITE } from '../site';
 import { getProjects } from '../projects';
 import portrait from '../assets/portrait.jpg';
@@ -33,7 +34,7 @@ const heroLinks = [CV, ...LINKS];
           {
             heroLinks.map((link) => (
               <li>
-                <a href={link.href}>{link.label}</a>
+                <Link class="icon-link" href={link.href} icon={link.icon}>{link.label}</Link>
               </li>
             ))
           }

@@ -1,5 +1,6 @@
 ---
 // Site footer: contact links from src/site.ts and the copyright line.
+import Link from './Link.astro';
 import { LINKS, SITE } from '../site';
 
 const year = new Date().getFullYear();
@@ -11,7 +12,7 @@ const year = new Date().getFullYear();
       {
         LINKS.map((link) => (
           <li>
-            <a href={link.href}>{link.label}</a>
+            <Link class="icon-link" href={link.href} icon={link.icon}>{link.label}</Link>
           </li>
         ))
       }
@@ -36,11 +37,11 @@ const year = new Date().getFullYear();
     color: var(--muted);
   }
 
-  a {
+  .inner :global(a) {
     color: var(--muted);
   }
 
-  a:hover {
+  .inner :global(a:hover) {
     color: var(--text);
   }
 </style>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Link from '../components/Link.astro';
 import { LINKS } from '../site';
 
 const scholar = LINKS.find((link) => link.label === 'Google Scholar');
@@ -146,11 +147,11 @@ const skills = [
       </ol>
       <p class="after-list">
         Also four conference papers and an abstract at GeoENV2022.{' '}
-        {scholar && <a href={scholar.href}>Full list on Google Scholar</a>}
+        {scholar && <Link href={scholar.href}>Full list on Google Scholar</Link>}
         {orcid && (
           <>
             {' · '}
-            <a href={orcid.href}>ORCID</a>
+            <Link href={orcid.href}>ORCID</Link>
           </>
         )}
       </p>

@@ -1,0 +1,19 @@
+---
+// A link that opens in a new tab when it leaves the site or points to a PDF
+// (see src/links.ts), marked with a small arrow and, for screen readers,
+// "(opens in a new tab)". Optional `icon` from src/icons.ts before the text.
+// Text and arrow share one <span> so that in a flex `.icon-link` they stay a
+// single item and the arrow (inline-block) stays out of the underline.
+import type { HTMLAttributes } from 'astro/types';
+import Icon from './Icon.astro';
+import { opensNewTab } from '../links';
+import type { IconName } from '../icons';
+
+type Props = HTMLAttributes<'a'> & { href: string; icon?: IconName };
+
+const { href, icon, ...rest } = Astro.props;
+const newTab = opensNewTab(href);
+const newTabAttrs = newTab ? { target: '_blank', rel: 'noopener' } : {};
+---
+
+<a href={href} {...rest} {...newTabAttrs}>{icon && <Icon name={icon} />}<span><slot />{newTab && <><span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></>}</span></a>
