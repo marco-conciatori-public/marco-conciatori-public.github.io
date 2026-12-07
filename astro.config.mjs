@@ -13,28 +13,20 @@ export default defineConfig({
   // The dev-only toolbar floats over the page and hides content in previews.
   devToolbar: { enabled: false },
   markdown: {
-    // External links in Markdown (project write-ups) open in a new tab, marked
-    // like the ones made by src/components/Link.astro.
+    // External links in Markdown (project write-ups) open in a new tab, like
+    // the ones made by src/components/Link.astro.
     rehypePlugins: [
       [
         rehypeExternalLinks,
         {
           target: '_blank',
           rel: ['noopener'],
-          content: [
-            {
-              type: 'element',
-              tagName: 'span',
-              properties: { className: ['ext'], ariaHidden: 'true' },
-              children: [{ type: 'text', value: '↗' }],
-            },
-            {
-              type: 'element',
-              tagName: 'span',
-              properties: { className: ['sr-only'] },
-              children: [{ type: 'text', value: ' (opens in a new tab)' }],
-            },
-          ],
+          content: {
+            type: 'element',
+            tagName: 'span',
+            properties: { className: ['sr-only'] },
+            children: [{ type: 'text', value: ' (opens in a new tab)' }],
+          },
         },
       ],
     ],
