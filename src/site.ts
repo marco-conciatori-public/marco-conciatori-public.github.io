@@ -27,4 +27,5 @@ export const LINKS: { label: string; href: string }[] = [
   { label: 'GitHub', href: 'https://github.com/marco-conciatori-public' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/marco-conciatori-545a47196/' },
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=zkNBPBsAAAAJ' },
+  { label: 'ORCID', href: 'https://orcid.org/0000-0002-8254-0347' },
 ];

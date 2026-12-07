@@ -9,4 +9,6 @@ export default defineConfig({
   // root, so there is no `base` path. Change this when a custom domain is set.
   site: 'https://marco-conciatori-public.github.io',
   integrations: [sitemap()],
+  // The dev-only toolbar floats over the page and hides content in previews.
+  devToolbar: { enabled: false },
 });

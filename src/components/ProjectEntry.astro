@@ -1,78 +1,82 @@
 ---
-// One project from the `projects` collection: title, outcome summary, links,
-// stack labels and, with `full`, the optional image and Markdown write-up.
+// One project from the `projects` collection, in one of two forms:
+// - variant="card": title, summary, links and stack; for the home page grid.
+// - variant="full": a two-column row (title, links, stack and image on the
+//   left; summary and Markdown write-up on the right); for the Projects page.
 import { Image } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
 
 interface Props {
   project: CollectionEntry<'projects'>;
-  // Show the image and Markdown body too (Projects page), not just the summary.
-  full?: boolean;
+  variant?: 'card' | 'full';
   // Heading level, so the entry fits the page's outline.
   level?: 'h2' | 'h3';
 }
 
-const { project, full = false, level = 'h2' } = Astro.props;
+const { project, variant = 'card', level = 'h2' } = Astro.props;
 const { title, summary, stack, links, image, imageAlt } = project.data;
+const full = variant === 'full';
 const { Content } = await render(project);
+const hasBody = Boolean(project.body?.trim());
 const Heading = level;
 ---
 
-<article class="project" id={project.id}>
-  <Heading class="title">{title}</Heading>
-  <p class="summary">{summary}</p>
+<article class:list={['project', variant]} id={full ? project.id : undefined}>
+  <div class="aside">
+    <Heading class="title">{title}</Heading>
+    {
+      (links.site || links.code) && (
+        <ul class="link-row links">
+          {links.site && (
+            <li>
+              <a href={links.site}>Project site</a>
+            </li>
+          )}
+          {links.code && (
+            <li>
+              <a href={links.code}>Code</a>
+            </li>
+          )}
+        </ul>
+      )
+    }
+    {
+      stack.length > 0 && (
+        <ul class="stack" aria-label="Main technologies">
+          {stack.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      full && image && (
+        <Image
+          class="image"
+          src={image}
+          alt={imageAlt ?? ''}
+          widths={[320, 480, 640]}
+          sizes="(min-width: 56rem) 15rem, 100vw"
+        />
+      )
+    }
+  </div>
 
-  {
-    (links.site || links.code) && (
-      <ul class="link-row links">
-        {links.site && (
-          <li>
-            <a href={links.site}>Project site</a>
-          </li>
-        )}
-        {links.code && (
-          <li>
-            <a href={links.code}>Code</a>
-          </li>
-        )}
-      </ul>
-    )
-  }
-
-  {
-    stack.length > 0 && (
-      <ul class="stack" aria-label="Main technologies">
-        {stack.map((item) => (
-          <li>{item}</li>
-        ))}
-      </ul>
-    )
-  }
-
-  {full && image && <Image class="image" src={image} alt={imageAlt ?? ''} width={1344} />}
-
-  {
-    full && project.body?.trim() && (
-      <div class="prose body">
-        <Content />
-      </div>
-    )
-  }
+  <div class="main">
+    <p class="summary">{summary}</p>
+    {
+      full && hasBody && (
+        <div class="prose body">
+          <Content />
+        </div>
+      )
+    }
+  </div>
 </article>
 
 <style>
-  .project + .project {
-    margin-top: var(--space-5);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line);
-  }
-
-  .summary {
-    margin-top: var(--space-2);
-  }
-
   .links {
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
     font-size: var(--text-sm);
   }
 
@@ -96,12 +100,73 @@ const Heading = level;
   }
 
   .image {
+    width: 100%;
+    max-width: 24rem;
     margin-top: var(--space-4);
     border-radius: var(--radius);
-    border: 1px solid var(--line);
   }
 
   .body {
+    margin-top: var(--space-3);
+  }
+
+  /* ---------- Card (home page grid) ---------- */
+
+  .card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* In a card the summary sits between the title and the links. */
+  .card .aside {
+    display: contents;
+  }
+
+  .card .title {
+    order: 1;
+  }
+
+  .card .main {
+    order: 2;
+    margin-top: var(--space-2);
+  }
+
+  .card .links {
+    order: 3;
+    margin-top: var(--space-3);
+  }
+
+  .card .stack {
+    order: 4;
+  }
+
+  /* ---------- Full row (Projects page) ---------- */
+
+  .full {
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .full .main {
     margin-top: var(--space-4);
+    max-width: var(--measure);
+  }
+
+  .full .summary {
+    font-size: var(--text-lg);
+    line-height: 1.55;
+  }
+
+  @media (min-width: 56rem) {
+    .full {
+      display: grid;
+      grid-template-columns: var(--aside) minmax(0, 1fr);
+      gap: var(--space-5);
+      align-items: start;
+    }
+
+    .full .main {
+      margin-top: 0;
+    }
   }
 </style>

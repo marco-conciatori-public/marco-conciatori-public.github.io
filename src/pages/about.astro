@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { LINKS } from '../site';
 
 const scholar = LINKS.find((link) => link.label === 'Google Scholar');
+const orcid = LINKS.find((link) => link.label === 'ORCID');
 
 const experience = [
   {
@@ -12,7 +13,7 @@ const experience = [
     points: [
       'Chain-RF: an algorithm for data compression and anomaly detection in high-dimensional experiment data.',
       'Document intelligence: automated pipelines that extract data from historical and current PDF literature in archaeology and agronomy.',
-      'Computer vision: a classification pipeline that identifies bird species, sex and bone type from photographs.',
+      'Internal projects on computer vision and time series forecasting.',
     ],
   },
 ];
@@ -67,7 +68,9 @@ const skills = [
       <h1>About</h1>
     </header>
 
-    <section class="section prose" aria-label="Bio">
+    <section class="section" aria-labelledby="background-title">
+      <h2 class="section-title" id="background-title">Background</h2>
+      <div class="section-body prose">
       <p>
         I'm a machine learning engineer at Miningful, based in Parma, Italy. I studied Computer
         Science at the University of Bologna, focusing on artificial intelligence, then did a PhD at
@@ -81,13 +84,16 @@ const skills = [
         >.
       </p>
       <p>
-        Outside work I build robots, <a href="/projects/#mantis">Mantis</a> being the latest. My personal
-        interests are AI and physics, in particular research toward artificial general intelligence.
+        I like robots: outside work I built <a href="/projects/#mantis">Mantis</a>, a small one, to try
+        AI and robotics hands-on. My personal interests are AI and physics, in particular research
+        toward artificial general intelligence.
       </p>
+      </div>
     </section>
 
     <section class="section" aria-labelledby="experience-title">
       <h2 class="section-title" id="experience-title">Experience</h2>
+      <div class="section-body">
       {
         experience.map((item) => (
           <article class="entry">
@@ -103,10 +109,12 @@ const skills = [
           </article>
         ))
       }
+      </div>
     </section>
 
     <section class="section" aria-labelledby="education-title">
       <h2 class="section-title" id="education-title">Education</h2>
+      <div class="section-body">
       {
         education.map((item) => (
           <article class="entry">
@@ -118,10 +126,12 @@ const skills = [
           </article>
         ))
       }
+      </div>
     </section>
 
     <section class="section" aria-labelledby="publications-title">
       <h2 class="section-title" id="publications-title">Publications</h2>
+      <div class="section-body">
       <ol class="publications">
         {
           publications.map((pub) => (
@@ -137,11 +147,19 @@ const skills = [
       <p class="after-list">
         Also four conference papers and an abstract at GeoENV2022.{' '}
         {scholar && <a href={scholar.href}>Full list on Google Scholar</a>}
+        {orcid && (
+          <>
+            {' · '}
+            <a href={orcid.href}>ORCID</a>
+          </>
+        )}
       </p>
+      </div>
     </section>
 
     <section class="section" aria-labelledby="skills-title">
       <h2 class="section-title" id="skills-title">Skills</h2>
+      <div class="section-body">
       <dl class="skills">
         {
           skills.map((skill) => (
@@ -156,6 +174,7 @@ const skills = [
         In high school I took part in the Mathematics, Physics and Informatics Olympiads and in the
         Transalpine Mathematics Rally.
       </p>
+      </div>
     </section>
   </div>
 </BaseLayout>
