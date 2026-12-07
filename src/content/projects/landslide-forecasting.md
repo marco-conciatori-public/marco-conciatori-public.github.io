@@ -6,6 +6,8 @@ order: 2
 featured: true
 links:
   code: https://github.com/marco-conciatori-public/ml_algorithms_evaluation
+image: ./landslide-forecasting.jpg
+imageAlt: A landslide monitoring station on a hillside among olive trees, a grey data-logger box and a small solar panel on a pole, with a cable running into the ground.
 ---
 
 The models take several monitored quantities at once: displacement, water level, rainfall and atmospheric pressure. Along the way I tested different network architectures, designed a loss function and evaluation metrics for the problem, balanced and augmented the data, and converted the time series into images so that image-classification networks could be used on them.
