@@ -72,8 +72,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Only run the fetch logic if these elements exist on the current page
         if (todoElement && bugsElement) {
-            const todoUrl = 'https://raw.githubusercontent.com/marco-conciatori-public/yahboom_rdk_x3_robot/arm_inverse_kinematics/sunriseRobot/app_SunriseRobot/info/TODO.txt';
-            const bugsUrl = 'https://raw.githubusercontent.com/marco-conciatori-public/yahboom_rdk_x3_robot/arm_inverse_kinematics/sunriseRobot/app_SunriseRobot/info/known_bugs.txt';
+            const todoUrl = 'https://raw.githubusercontent.com/marco-conciatori-public/yahboom_rdk_x3_robot/claude/sunriseRobot/app_SunriseRobot/docs/TODO.txt';
+            const bugsUrl = 'https://raw.githubusercontent.com/marco-conciatori-public/yahboom_rdk_x3_robot/claude/sunriseRobot/app_SunriseRobot/docs/known_bugs.txt';
 
             const displayTextFile = async (url, element) => {
                 try {
