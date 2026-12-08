@@ -10,7 +10,17 @@ title: "Mantis - Setup"
             <nav class="side-panel">
                 <h4 class="element-title">Setup Guide</h4>
                 <ul class="space-y-2" id="side-nav-links">
-                    <li><a href="#original-robot" class="side-nav-link">Before you start</a></li>
+                    <li><a href="#before-you-start" class="side-nav-link">Before you start</a></li>
+                    <li><a href="#how-it-fits" class="side-nav-link">How it fits together</a></li>
+                    <li><a href="#wiring" class="side-nav-link">Connections</a></li>
+                    <li><a href="#os-images" class="side-nav-link">Write and save OS images</a></li>
+                    <li><a href="#rdk-x3-system" class="side-nav-link">RDK X3: system</a></li>
+                    <li><a href="#rdk-x3-software" class="side-nav-link">RDK X3: software</a></li>
+                    <li><a href="#jetson-system" class="side-nav-link">Jetson: system</a></li>
+                    <li><a href="#jetson-software" class="side-nav-link">Jetson: software</a></li>
+                    <li><a href="#apps" class="side-nav-link">Phone and VR apps</a></li>
+                    <li><a href="#daily-use" class="side-nav-link">Daily use</a></li>
+                    <li><a href="#troubleshooting" class="side-nav-link">Troubleshooting</a></li>
                 </ul>
             </nav>
         </aside>
@@ -19,140 +29,1004 @@ title: "Mantis - Setup"
             <div class="content-panel">
                 <h1 class="page-title">Complete Setup Guide for Mantis</h1>
                 <p class="page-intro max-w-5xl">
-                    This guide will explain step by step how to recreate my robot, including hardware and software.
-                    I will explain in very fine detail how to set up the robot OS, install all the necessary libraries,
-                    and run the code, because it is not simple and even small mistakes can lead to hours of debugging.
-                    About the hardware, I will explain what components I used, but I won't go
+                    This guide explains step by step how to recreate my robot, hardware and software. The software
+                    part is written in very fine detail, from the empty memory cards to a robot that starts on its own
+                    when you switch it on, because it is not simple and even small mistakes can lead to hours of
+                    debugging. Every command is written out, together with the computer it runs on, and every step
+                    ends with a check, so you know it worked before you move on.
+                    <br>
+                    About the hardware, I explain what components I used and how they are connected, but I won't go
                     into too much detail about how to assemble the robot, because I had to do a lot of trial and error
                     and manual adjustments (like adding new holes in the large chassis) that are difficult to explain.
                     <br>
-                    Keep in mind this will only work for my latest version of the robot, which may include capabilities
-                    you are not interested into, or require hardware that you don't have. If you want to make your own
-                    changes, you will probably need to also change some code or libraries in the OS. For example, if you
-                    only want to work with the RDK X3 robot without any physical addition, you could find the correct
-                    commit of my GitHub repository that works with the original robot and use that, but I make no
-                    guarantee it will have no problems.
-                    <br>
-                    As an advice, if you have to power-on the robot while cables are connected to it, make sure the
-                    wheels are off the ground. In this way, even if it starts moving it won't cause damage.
+                    Keep in mind this only works for the latest version of my robot (the guide was last checked in
+                    December 2026). If you want to make your own changes, you will probably need to also change some
+                    code or settings.
                 </p>
 
-                <section id="original-robot" class="standard-section">
+                <div class="callout warning max-w-5xl">
+                    <span class="callout-label">Safety</span>
+                    <p class="standard-text">
+                        Whenever the robot is switched on while you work on it, keep the wheels off the ground (I keep
+                        it on a box that holds it suspended). In this way, even if it starts moving it won't cause
+                        damage. Keep your hands and cables away from the arm, too: it unfolds on its own in some
+                        modes.
+                    </p>
+                </div>
+
+                <!-- =============================================================== BEFORE YOU START -->
+                <section id="before-you-start" class="standard-section">
                     <h3 class="section-title">Before you start</h3>
-                    <p class="standard-text">
-                        You will need all the components listed as necessary in the
-                        <a href="hardware.html#" class="standard-link">Hardware</a> section of this
-                        website. You will also need a computer and Wi-Fi.
-                        The hardware components
-                        <br>
 
-                    </p>
+                    <h4 class="section-subtitle">What you need</h4>
+                    <ul class="first-level">
+                        <li>All the components listed as used in the
+                            <a href="hardware.html" class="standard-link">Hardware</a> section of this website.</li>
+                        <li>A computer. I use Windows for almost everything; a Linux computer is not needed (the one
+                            step that needs Linux is done on the robot itself).</li>
+                        <li>Two microSD cards, one for each of the robot's computers. I use a 128 GB card for both
+                            (the 64 GB card that comes with the RDK X3 robot is enough for the RDK X3).</li>
+                        <li>A <strong>good</strong> microSD card reader for the computer. This matters more than it
+                            seems: a cheap reader I used returned wrong data without any error, and the system I wrote
+                            with it was damaged. My Realtek multi-card reader works well (through a microSD-to-SD
+                            adapter in its SD slot).</li>
+                        <li>For the first start of each computer: a screen with HDMI input, a USB keyboard and a USB
+                            mouse.</li>
+                        <li>A Wi-Fi network. If you can reserve addresses in your router, do it for both computers:
+                            a fixed address makes everything after the first start easier.</li>
+                        <li>A Google account, for the free Gemini API key used by the voice interaction.</li>
+                        <li>Optional: a free <a href="https://tailscale.com/" class="standard-link">Tailscale</a>
+                            account, to reach the robot over the Internet from any network.</li>
+                        <li>Optional: a Meta developer account, to install the VR app on a Meta Quest 3.</li>
+                    </ul>
 
-                    <h4 class="section-subtitle">PC connection</h4>
+                    <h4 class="section-subtitle">How to read the commands</h4>
                     <p class="standard-text">
-                        To access the robot OS from a computer there are several ways, but what I found most convenient
-                        is with RealVNC viewer, a remote desktop application. Before that, however, the robot has to
-                        already be connected to the same Wi-Fi network as your computer. To do this, I connected
-                        a screen, mouse, and keyboard via cable directly to the robot, and then I connected it to my
-                        Wi-Fi network from the robot's OS. While you are doing this, check the IP address of the robot
-                        (you can find it in the Wi-Fi settings), you will need it later to connect with RealVNC.
-                        With the full setup, you have to do this operation 2 times, one for the RDK X3 board, and one
-                        for the Jetson Nano board. Afterward, you can access both boards from your computer with
-                        RealVNC. Sometimes the VNC connection fails and you have to retry a few times.
-                    </p>
-
-                    <h4 class="section-subtitle">Save and write OS images</h4>
-                    <p class="standard-text">
-                        To use the OS images I provide, you will need to be able to write them to SD card and USB.
-                        Even if you want to recreate your own by following the steps, errors happen, and they could have
-                        serious consequences. I recommend you to become familiar with saving and loading OS images, and
-                        do so frequently when you are making changes to the OS. They are checkpoints you can go back to
-                        if something goes wrong.
-                        <br>
-                        You may have USB drives and SD cards, but once you can connect them to your pc, they can be
-                        handled in the same way.
-                        <br><strong>Note 1:</strong> I switch between Windows and Linux depending on the task, because
-                        I find it easier. I will leave instructions for my way and for Linux only, but I don't know how
-                        to save OS images from the robot to the pc with Windows.
-                        <br><strong>Note 2:</strong> in my case, the USB and SD card become quite hot during the
-                        operations, so much that I use a small fan to cool them down.
-                        <br><strong>Flash memory on Windows (write an OS image from your pc to the robot memory):</strong>
+                        Each block of commands has a label saying where it runs:
                     </p>
                     <ul class="first-level">
-                        <li> Connect the memory to your PC.</li>
-                        <li> If it was already flashed with an OS image, follow these additional steps.
+                        <li><strong>PC (PowerShell)</strong>: on your Windows computer, in a PowerShell window.</li>
+                        <li><strong>RDK X3</strong>: in a terminal on the RDK X3, as the user <code class="code-inline">root</code>,
+                            usually over SSH from the PC (<code class="code-inline">ssh root@RDK_X3_IP</code>).</li>
+                        <li><strong>Jetson</strong>: in a terminal on the Jetson Nano, as the user
+                            <code class="code-inline">jetson</code> (<code class="code-inline">ssh jetson@JETSON_IP</code>).</li>
+                    </ul>
+                    <p class="standard-text">
+                        Words in capitals, like <code class="code-inline">RDK_X3_IP</code> or
+                        <code class="code-inline">WIFI_NAME</code>, are placeholders: replace them with your own values.
+                        Lines starting with <code class="code-inline">#</code> are comments, you don't need to type them.
+                        For reference, in my home network the RDK X3 is <code class="code-inline">192.168.1.10</code>
+                        and the Jetson <code class="code-inline">192.168.1.6</code>. The addresses of the cable between
+                        the two computers (<code class="code-inline">192.168.10.11</code> and
+                        <code class="code-inline">192.168.10.10</code>) are not placeholders: the code expects exactly
+                        those.
+                    </p>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== HOW IT FITS -->
+                <section id="how-it-fits" class="standard-section">
+                    <h3 class="section-title">How it fits together</h3>
+                    <p class="standard-text">
+                        It helps to know who does what before starting. The robot has two computers, each with its own
+                        battery, connected by a short network cable.
+                    </p>
+                    <div class="table-wrap">
+                        <table class="spec-table">
+                            <thead>
+                            <tr><th>Computer</th><th>What it runs</th><th>Software</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td><strong>RDK X3</strong><br>(the "brain")</td>
+                                <td>wheels, lidar, front camera and object detection (on the board's own neural
+                                    accelerator, the BPU), OLED screen, buttons, LED and headlight on the body,
+                                    microphone and speakers, the ROS2 connection to the phone and VR apps, the PS2
+                                    controller</td>
+                                <td>Yahboom's Ubuntu 20.04 image, ROS2 Foxy, Python 3.8. Code:
+                                    <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot" class="standard-link">yahboom_rdk_x3_robot</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Jetson Nano</strong></td>
+                                <td>robotic arm, arm camera, voice interaction (Gemini, in the cloud), touch
+                                    panel</td>
+                                <td>Yahboom's Ubuntu 18.04 image (NVIDIA L4T R32.7.5), Python 3.12 in its own
+                                    environment. Code:
+                                    <a href="https://github.com/marco-conciatori-public/voice_robot_interaction" class="standard-link">voice_robot_interaction</a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="standard-text">
+                        The two computers talk over the cable with plain TCP (not ROS2, which only runs on the RDK X3).
+                        The RDK X3 is the server at <code class="code-inline">192.168.10.11</code>, the Jetson always
+                        connects to it from <code class="code-inline">192.168.10.10</code>. The code shared by both
+                        sides (message formats, addresses, ports) lives in a third repository,
+                        <a href="https://github.com/marco-conciatori-public/robot_link" class="standard-link">robot_link</a>,
+                        included in the other two as a git submodule: both programs need it to run.
+                    </p>
+                    <p class="standard-text">
+                        On the RDK X3 everything starts at boot as system services, without a desktop. On the Jetson
+                        the programs start when the desktop logs in on its own (the touch panel needs it).
+                    </p>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== WIRING -->
+                <section id="wiring" class="standard-section">
+                    <h3 class="section-title">Connections</h3>
+                    <p class="standard-text">
+                        How the components are connected. Most cables come with the Yahboom kits; the ones I had to buy
+                        are listed in the <a href="hardware.html" class="standard-link">Hardware</a> section.
+                    </p>
+                    <div class="table-wrap">
+                        <table class="spec-table">
+                            <thead>
+                            <tr><th>Component</th><th>Connected to</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr><td>2S LiPo battery (7.4 V)</td><td>ROS Expansion Board (powers the RDK X3 and everything on it)</td></tr>
+                            <tr><td>3S LiPo battery (11.1 V)</td><td>Robotic Arm Expansion Board, through an extension cable (powers the Jetson, the arm, the arm camera and the touch screen)</td></tr>
+                            <tr><td>Network cable</td><td>RDK X3 Ethernet port to Jetson Ethernet port, directly (no switch)</td></tr>
+                            <tr><td>ROS Expansion Board</td><td>RDK X3, USB (it appears as <code class="code-inline">/dev/ttyUSB0</code>); wheel motors</td></tr>
+                            <tr><td>Front camera (IMX219)</td><td>RDK X3 camera connector (ribbon cable)</td></tr>
+                            <tr><td>Lidar (MS200)</td><td>its adapter board, then USB on the RDK X3</td></tr>
+                            <tr><td>PS2 controller receiver</td><td>USB on the RDK X3</td></tr>
+                            <tr><td>ReSpeaker Mic Array v2.0</td><td>USB on the RDK X3</td></tr>
+                            <tr><td>Speakers</td><td>3.5 mm jack of the ReSpeaker</td></tr>
+                            <tr><td>OLED screen</td><td>RDK X3, as in the Yahboom kit</td></tr>
+                            <tr><td>Robotic arm</td><td>Robotic Arm Expansion Board, which talks to the Jetson over I2C (as in the Yahboom kit)</td></tr>
+                            <tr><td>Arm camera</td><td>USB on the Jetson</td></tr>
+                            <tr><td>Touch screen</td><td>Jetson HDMI (picture) and USB (touch and power)</td></tr>
+                            <tr><td>Buttons, LED, headlight</td><td>RDK X3 40-pin header, see below</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4 class="section-subtitle">40-pin header of the RDK X3</h4>
+                    <p class="standard-text">
+                        Pin numbers are the physical positions on the header (the "BOARD" numbering), not the GPIO
+                        names. I use an extension cable on the header, because counting pins inside the robot is very
+                        inconvenient.
+                    </p>
+                    <div class="table-wrap">
+                        <table class="spec-table">
+                            <thead>
+                            <tr><th>Pin</th><th>Connected to</th><th>What it does</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr><td>16</td><td>blue push button, other leg to GND</td><td>short press: Wi-Fi / hotspot; long press: ROS2 connection for the apps on / off</td></tr>
+                            <tr><td>18</td><td>red push button, other leg to GND</td><td>short press: next mode; long press: desktop on / off</td></tr>
+                            <tr><td>13 / 15</td><td>red-green LED (green / red leg), common leg to GND</td><td>shows the robot's state (e.g. "thinking" in autonomous mode)</td></tr>
+                            <tr><td>33</td><td>signal input of the MOSFET module that switches the headlight</td><td>headlight on / off</td></tr>
+                            <tr><td>GND</td><td>buttons, LED, MOSFET module</td><td></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="standard-text">
+                        The buttons need no resistor: the board already keeps those pins high, and a pressed button
+                        pulls them to ground. Holding <strong>both</strong> buttons for 5 seconds shuts the whole robot
+                        down. The headlight (a COB LED strip) takes its 5 V from the expansion board; the MOSFET module
+                        only switches it. Pictures of the header and the wiring are in the robot repository:
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/blob/claude/sunriseRobot/app_SunriseRobot/docs/40_pin_position.jpg" class="standard-link">pin positions</a>,
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/blob/claude/sunriseRobot/app_SunriseRobot/docs/40_pin_meaning.png" class="standard-link">pin meaning</a>
+                        and <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/blob/claude/sunriseRobot/app_SunriseRobot/docs/GPIO_pin_connections.pptx" class="standard-link">my connections</a> (PowerPoint).
+                    </p>
+                    <div class="callout warning">
+                        <span class="callout-label">USB devices on the Jetson</span>
+                        <p class="standard-text">
+                            Plug USB devices into the Jetson (arm camera, touch screen) <strong>before</strong> switching
+                            it on, never while it runs. All its USB ports share one internal hub, and plugging in a
+                            camera at runtime can reset the other devices on it.
+                        </p>
+                    </div>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== OS IMAGES -->
+                <section id="os-images" class="standard-section">
+                    <h3 class="section-title">Write and save OS images</h3>
+                    <p class="standard-text">
+                        Both computers run from a microSD card, and you start by writing an operating system image to
+                        each card. Learn to do the opposite too, saving a card to an image file on the PC: errors
+                        happen, and they can have serious consequences. I save an image of both cards whenever the
+                        system is in a good state and before any risky change. They are checkpoints you can go back
+                        to if something goes wrong.
+                        <br><strong>Note:</strong> the cards can get quite hot while they are read or written, so much
+                        that I use a small fan to cool them down.
+                    </p>
+
+                    <h4 class="section-subtitle">Write an image to a card (Windows)</h4>
+                    <ol class="numbered-list">
+                        <li>Connect the card to the PC.</li>
+                        <li>If the card was already written with an OS image, Windows will see (and open) many
+                            partitions, all unreadable. Clean it first:
                             <ul class="second-level">
-                                <li> Windows will see (and open) many partitions, all unreadable.</li>
-                                <li> Close all those folders, and open "This PC"</li>
-                                <li> Perform a quick format with standard settings on every visible partition of the
-                                    memory. Careful not to format one of your hard drives!</li>
-                                <li> Open "Disk Management": this tool allows you to view and modify the partitions on
-                                    your drives</li>
-                                <li> Remove every partition from the memory. You should do this for the partitions
-                                    listed in the top view as well as those shown graphically in the bottom view of
-                                    Disk Management.</li>
-                                <li> Create a new simple partition ("FAT" file system).</li>
-                                <li> Format the new partition with standard settings. Sometimes, you may need to do
-                                    this twice for the drive to become readable by your system.</li>
+                                <li>Close all those folders, and open "Disk Management" (right-click on the Start
+                                    button): this tool shows and changes the partitions of your drives.</li>
+                                <li>Find the card by its size. <strong>Be careful not to pick one of your hard
+                                    drives!</strong></li>
+                                <li>Delete every partition of the card, both those listed in the top view and those
+                                    shown graphically in the bottom view.</li>
+                                <li>Create a new simple volume with the FAT32 file system and format it with standard
+                                    settings. Sometimes you need to do this twice before Windows can read the card.</li>
                             </ul></li>
-                        <li> Open Win32DiskImager, Rufus, or another similar tool. I use
-                            <a href="https://win32diskimager.org/" class="standard-link">Win32DiskImager</a>.</li>
-                        <li> Select your memory, choose the OS image file, and begin the flashing process. If you
-                            are given a choice for the file system, always select FAT.</li>
-                    </ul>
-                    <p class="standard-text"><br><strong>On Linux (both flashing and cloning):</strong></p>
-                    <ul class="first-level">
-                        <li> Connect the memory to your PC.</li>
-                        <li> Identify the name of the disk: use the terminal command <code class="code-inline">lsblk</code>. It will show all the
-                            connected memory devices, find the correct one by watching the memory size.</li>
-                        <li> Find currently mounted partitions with the command below. "X" is a letter that you will
-                            know thanks to the previous command, substitute with the actual letter.
-                            <pre class="code-block"><code>mount | grep /dev/sdX</code></pre>
-                            es.
-                            <pre class="code-block"><code>mount | grep /dev/sdd</code></pre></li>
-                        <li>Unmount ALL partitions without removing the disk. "X" is the previous letter and "N" is a
-                            number that you will know thanks to the previous command. Substitute them in the command.
-                            If there are multiple partitions, you will need to repeat this command multiple times,
-                            changing only the "N" number.
-                            <pre class="code-block"><code>sudo umount /dev/sdXN</code></pre>
-                            es.
-                            <pre class="code-block"><code>sudo umount /dev/sdd1</code></pre></li>
-                        <li> The command for flashing an OS image to the robot memory and for cloning the robot
-                            memory to a file on your pc is the same, only the parameters are inverted.
-                            <pre class="code-block"><code>sudo dd
-    if=/dev/sdX
-    of=PATH_TO_A_FOLDER/FILE_NAME.img
-    status=progress</code></pre>
-                            es.
-                            <pre class="code-block"><code>sudo dd
-    if=/dev/sdd
-    of=/media/marco/DATA/robot_system_images/backup_30_06_2025.img
-    status=progress</code></pre>
-                            <br>In the command above, "if" is the input file, and "of" is the output file. If you want
-                            to flash an OS image to the robot memory, you have to set "if" as the path to the OS
-                            image file on your pc, and "of" as the robot memory ("/dev/sdX"). If you want to clone
-                            the robot memory to a file on your pc, you have to set "if" as the robot memory
-                            ("/dev/sdX"), and "of" as the path to a folder on your pc where you want to save the
-                            image. The example above is for cloning the robot memory to a file on the pc.
-                        </li>
-                    </ul>
+                        <li>Open <a href="https://win32diskimager.org/" class="standard-link">Win32DiskImager</a>
+                            <strong>as administrator</strong> (Rufus or similar tools work too).</li>
+                        <li>Select the card's drive letter, choose the image file and press "Write". It takes a while,
+                            do not interrupt it.</li>
+                        <li>When it is done, Windows cannot read the card anymore (it now has Linux partitions) and may
+                            offer to format it: <strong>always say no / Cancel</strong>. For the same reason,
+                            Win32DiskImager's "Verify" fails on these cards; you can ignore it.</li>
+                    </ol>
+
+                    <h4 class="section-subtitle">Save a card to an image (Windows)</h4>
                     <p class="standard-text">
-                        <strong>Note 1:</strong> The flashing/cloning can take some time, do not interrupt it. With
-                        Win32DiskImager or the <code class="code-inline">status=progress</code> option, you can
-                        see the progress.
-                        <br><strong>Note 2:</strong> If you clone a smaller image into a bigger disk, you then have to use
-                        the program "Gparted". Right-click on the main partition, select "move/resize" and expand it
-                        over the unallocated memory. Otherwise, the extra memory will be unavailable. For example,
-                        I changed the original 64GB SD card of the RDK X3 with a 128GB one, so I cloned the 64GB
-                        image on my pc (just in case), then I flashed the same image to the 128GB SD card, and finally I
-                        used <a href="https://gparted.org/" class="standard-link">Gparted</a> to expand the main
-                        partition to use the full 128GB. This only work from a Linux pc, I don't know how to do it from
-                        Windows.
-                        <br><strong>Note 3:</strong> There is probably software to do this operation, but this worked
-                        consistently for me, and it is not too difficult, so it is what I do.
+                        I wrote a small script for this, in the robot repository:
+                        <code class="code-inline">pc_tools/clone_sd_card.py</code>. It only reads the card, writes the
+                        image plus a checksum and a log, then reads the card again to verify the copy. To be safe it
+                        refuses any disk that does not match the number and the exact size you give it, so it cannot
+                        read (or damage) the wrong disk.
+                    </p>
+                    <ol class="numbered-list">
+                        <li>Install Python for Windows (any recent version) and download the repository (green "Code"
+                            button on GitHub, or <code class="code-inline">git clone</code>).</li>
+                        <li>Connect the card, and find its disk number and exact size in PowerShell:
+                            <div class="cmd"><span class="cmd-where">PC (PowerShell)</span><pre class="code-block"><code>Get-Disk</code></pre></div></li>
+                        <li>Write them in <code class="code-inline">pc_tools/clone_sd_card.json</code>
+                            (<code class="code-inline">disk_number</code>, <code class="code-inline">expected_size_bytes</code>),
+                            together with the folder and name of the image file.</li>
+                        <li>Run the script as administrator, for example from a Command Prompt opened with "Run as
+                            administrator": <code class="code-inline">python C:\PATH\TO\yahboom_rdk_x3_robot\pc_tools\clone_sd_card.py</code>.
+                            With my reader it reads about 20 MB/s, so a 128 GB card takes nearly two hours, plus the
+                            same again for the verification.</li>
+                        <li>Windows shows a drive letter for every partition of a Linux card and may offer to format
+                            them: always Cancel.</li>
+                    </ol>
+                    <p class="standard-text">
+                        <strong>Tip:</strong> an image file is as big as the whole card, but it compresses very well
+                        if the free space on the card is zeros. Before saving, run this once on the robot computer
+                        that uses the card (it fills the free space with zeros and then deletes the filler; it takes a
+                        few minutes):
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3 or Jetson</span><pre class="code-block"><code>sudo nohup sh -c 'dd if=/dev/zero of=/zero.fill bs=4M; sync; rm -f /zero.fill; sync' &gt; /tmp/zerofill.log 2&gt;&amp;1 &amp;</code></pre></div>
+
+                    <h4 class="section-subtitle">On Linux (both writing and saving)</h4>
+                    <p class="standard-text">If you prefer Linux, <code class="code-inline">dd</code> does both:</p>
+                    <ol class="numbered-list">
+                        <li>Connect the card and find its name with <code class="code-inline">lsblk</code>: it shows all the
+                            drives, recognise the card by its size. It is something like
+                            <code class="code-inline">/dev/sdX</code>, with a letter in place of X.</li>
+                        <li>Unmount all its partitions (without removing the card). Find them, then unmount each one
+                            (<code class="code-inline">sdX1</code>, <code class="code-inline">sdX2</code>, ...):
+                            <div class="cmd"><span class="cmd-where">Linux PC</span><pre class="code-block"><code>mount | grep /dev/sdX
+sudo umount /dev/sdX1</code></pre></div></li>
+                        <li>Copy. <code class="code-inline">if</code> is the input, <code class="code-inline">of</code> the
+                            output: to save the card to a file, the card is the input; to write an image to the card,
+                            swap them.
+                            <div class="cmd"><span class="cmd-where">Linux PC</span><pre class="code-block"><code><span class="c"># save the card to a file</span>
+sudo dd if=/dev/sdX of=/PATH/TO/robot_backup_DATE.img bs=4M status=progress
+<span class="c"># write an image to the card</span>
+sudo dd if=/PATH/TO/IMAGE.img of=/dev/sdX bs=4M status=progress conv=fsync</code></pre></div>
+                            Double-check <code class="code-inline">of=</code> before pressing Enter: dd overwrites
+                            whatever you point it at, without asking.</li>
+                    </ol>
+
+                    <h4 class="section-subtitle">Using a bigger card than the image</h4>
+                    <p class="standard-text">
+                        If you write an image to a bigger card, the extra space stays unused until the main partition
+                        is enlarged. The RDK X3 image does it on its own at the first start; for the Jetson card the
+                        exact commands are in <a href="#jetson-system" class="standard-link">Jetson: system</a>.
+                    </p>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== RDK X3 SYSTEM -->
+                <section id="rdk-x3-system" class="standard-section">
+                    <h3 class="section-title">RDK X3: system</h3>
+                    <p class="standard-text">
+                        The RDK X3 keeps Yahboom's operating system: it contains the drivers for the camera, the neural
+                        accelerator and the pins, plus ROS2 and Yahboom's own libraries, which would be very hard to
+                        rebuild. My changes are added on top of it.
                     </p>
 
+                    <h4 class="section-subtitle">1. Write Yahboom's image</h4>
+                    <p class="standard-text">
+                        Download the RDK X3 robot image from the
+                        <a href="https://www.yahboom.net/study/RDK-X3-Robot" class="standard-link">Yahboom RDK X3 Robot</a>
+                        page. Mine is version 2.0.1, released on 11 May 2024 (the file
+                        <code class="code-inline">/root/Version.txt</code> on the robot says which one you have). Write it to
+                        the RDK X3's card as explained <a href="#os-images" class="standard-link">above</a>, and put the
+                        card in the RDK X3.
+                    </p>
 
+                    <h4 class="section-subtitle">2. First start and Wi-Fi</h4>
+                    <ol class="numbered-list">
+                        <li>Connect the screen, keyboard and mouse to the RDK X3, put the robot on its stand, and switch
+                            it on. Yahboom's user is <code class="code-inline">root</code>, password
+                            <code class="code-inline">yahboom</code>.</li>
+                        <li>Open a terminal and connect to your Wi-Fi (or use the network icon of the desktop):
+                            <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>nmcli device wifi list
+nmcli device wifi connect "WIFI_NAME" password "WIFI_PASSWORD"</code></pre></div></li>
+                        <li>Check that the system partition fills the whole card (the image enlarges it on its own at
+                            the first start): the "Size" column should be close to the card size.
+                            <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>df -h /</code></pre></div></li>
+                        <li>Find the robot's address on your network (the number after <code class="code-inline">inet</code>
+                            on the <code class="code-inline">wlan0</code> line), and reserve it in your router if you can:
+                            <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>ip -br addr show wlan0</code></pre></div></li>
+                    </ol>
+                    <p class="standard-text">From now on you can unplug the screen and work from the PC.</p>
+
+                    <h4 class="section-subtitle">3. Log in from the PC</h4>
+                    <p class="standard-text">
+                        Windows 10 and 11 already have SSH. Log in once with the password, to check that it works:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">PC (PowerShell)</span><pre class="code-block"><code>ssh root@RDK_X3_IP</code></pre></div>
+                    <p class="standard-text">
+                        Then set up a key, so you never have to type the password again. If you don't have a key yet,
+                        <code class="code-inline">ssh-keygen -t ed25519</code> creates one (press Enter at every question).
+                        Then copy it to the robot:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">PC (PowerShell)</span><pre class="code-block"><code>type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@RDK_X3_IP "mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys"</code></pre></div>
+                    <p class="standard-text">
+                        The robot uses Yahboom's default password, which is written in their public documentation: if
+                        the robot will ever be on a network you don't control, change it with
+                        <code class="code-inline">passwd</code>.
+                    </p>
+                    <p class="standard-text">
+                        <strong>Remote desktop:</strong> the image also has a VNC server
+                        (<a href="https://www.realvnc.com/en/connect/download/viewer/" class="standard-link">RealVNC Viewer</a>
+                        works well as client), but at the end of this guide the RDK X3 starts without a desktop, and
+                        the VNC server only runs while the desktop is on. You will rarely need it: everything here is
+                        done over SSH.
+                    </p>
+
+                    <h4 class="section-subtitle">4. Switch off Yahboom's programs</h4>
+                    <p class="standard-text">
+                        The image starts Yahboom's own robot app at login (it lives in
+                        <code class="code-inline">/root/sunriseRobot</code>), and it would fight with mine over the motors
+                        and the pins. Find what starts it and move it away:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code><span class="c"># desktop autostart entries that mention the Yahboom app</span>
+grep -l -i sunrise /root/.config/autostart/*.desktop /etc/xdg/autostart/*.desktop
+<span class="c"># move each file found to a backup folder, for example:</span>
+mkdir -p /root/.config/autostart_disabled
+mv /root/.config/autostart/FILE_FOUND.desktop /root/.config/autostart_disabled/
+<span class="c"># other places a program can start from: both should show nothing about it</span>
+crontab -l
+grep -v '^#' /etc/rc.local</code></pre></div>
+                    <p class="standard-text">
+                        The image also runs JupyterLab (a web notebook on port 8888), which the robot does not need:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>systemctl disable --now yahboom_jupyterlab</code></pre></div>
+
+                    <h4 class="section-subtitle">5. Connection to the Jetson</h4>
+                    <p class="standard-text">
+                        Give the Ethernet port the fixed address the code expects. No gateway: Internet keeps going
+                        through Wi-Fi.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code><span class="c"># if a wired profile already exists (shown by the first command), delete it first:</span>
+<span class="c"># nmcli connection delete "PROFILE_NAME"</span>
+nmcli connection show
+nmcli connection add type ethernet ifname eth0 con-name ethernet_connection \
+    ipv4.method manual ipv4.addresses 192.168.10.11/24 ipv6.method ignore
+nmcli connection up ethernet_connection</code></pre></div>
+                    <p class="standard-text">
+                        You can test it after setting up the Jetson side with <code class="code-inline">ping 192.168.10.10</code>.
+                    </p>
+
+                    <h4 class="section-subtitle">6. Sound</h4>
+                    <p class="standard-text">
+                        The ReSpeaker microphone array (with the speakers plugged into it) is the only sound card of
+                        the RDK X3. Check that it is card 0, and make it the default:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code><span class="c"># both should list "card 0: ArrayUAC10 [ReSpeaker 4 Mic Array (UAC1.0)]"</span>
+aplay -l
+arecord -l
+printf 'defaults.pcm.card 0\ndefaults.ctl.card 0\n' &gt; /root/.asoundrc
+<span class="c"># check: you should hear a voice from the speakers</span>
+speaker-test -t wav -c 2 -l 1</code></pre></div>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== RDK X3 SOFTWARE -->
+                <section id="rdk-x3-software" class="standard-section">
+                    <h3 class="section-title">RDK X3: software</h3>
+
+                    <h4 class="section-subtitle">1. Download the code</h4>
+                    <p class="standard-text">
+                        The code must be exactly in <code class="code-inline">/root/GIT/yahboom_rdk_x3_robot</code>: the
+                        services and scripts use that path.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>mkdir -p /root/GIT &amp;&amp; cd /root/GIT
+git clone --recursive -b claude https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot.git
+cd yahboom_rdk_x3_robot
+<span class="c"># check: a line with a commit id and "sunriseRobot/app_SunriseRobot/robot_link"</span>
+git submodule status</code></pre></div>
+                    <p class="standard-text">
+                        Both options matter: <code class="code-inline">-b claude</code> is the branch in use (the others
+                        are old), and <code class="code-inline">--recursive</code> also downloads the shared
+                        <code class="code-inline">robot_link</code> code, without which nothing runs. If you forgot it:
+                        <code class="code-inline">git submodule update --init --recursive</code>.
+                    </p>
+                    <p class="standard-text">
+                        To update the robot later: <code class="code-inline">git pull &amp;&amp; git submodule update --init --recursive</code>
+                        in the same folder, then <code class="code-inline">systemctl restart robot_control</code>.
+                    </p>
+
+                    <h4 class="section-subtitle">2. Python libraries</h4>
+                    <p class="standard-text">
+                        The code runs on the system's Python 3.8, as root. Yahboom's image already has most of what it
+                        needs (the board's own libraries for the camera, the neural accelerator and the pins, OpenCV,
+                        NumPy and others); add the rest. The versions are the ones that work on my robot: other
+                        versions may also work, but these are tested.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code><span class="c"># needed to build pyalsaaudio (direct access to the sound card)</span>
+apt update
+apt install -y libasound2-dev python3-dev
+pip3 install ultralytics==8.3.34 pyalsaaudio==0.11.0 pyusb==1.0.2</code></pre></div>
+                    <p class="standard-text">
+                        <code class="code-inline">ultralytics</code> is big (it brings PyTorch with it), so this takes a
+                        while. Check that everything the code imports is there; the last line must say
+                        <code class="code-inline">all imports OK</code>:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>python3 -c "import numpy, cv2, yaml, serial, smbus, psutil, usb, alsaaudio, PIL, ultralytics, Adafruit_SSD1306, Hobot.GPIO, hobot_dnn, hobot_vio; print('all imports OK')"</code></pre></div>
+                    <div class="callout warning">
+                        <span class="callout-label">Never run apt upgrade</span>
+                        <p class="standard-text">
+                            Install single packages when needed, but don't upgrade the whole system: the image depends
+                            on specific versions of the board's drivers.
+                        </p>
+                    </div>
+
+                    <h4 class="section-subtitle">3. ROS2 workspace</h4>
+                    <p class="standard-text">
+                        ROS2 is used for the lidar and for the phone and VR apps. My ROS2 packages are in the
+                        <code class="code-inline">src</code> folder of the repository: the lidar publisher, a camera
+                        publisher, and Unity's ROS-TCP-Endpoint (the bridge to the apps). They are built in their own
+                        workspace, <code class="code-inline">/root/marco_ros2_ws</code> (the code expects that path too).
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>mkdir -p /root/marco_ros2_ws
+cp -r /root/GIT/yahboom_rdk_x3_robot/src /root/marco_ros2_ws/
+cd /root/marco_ros2_ws
+source /opt/ros/foxy/setup.bash
+<span class="c"># rosdep finds the system packages the workspace needs. Foxy is an old ROS2</span>
+<span class="c"># version, hence --include-eol-distros. "rosdep init" fails if it was already done: fine.</span>
+rosdep init
+rosdep update --include-eol-distros
+rosdep install -i --from-path src --rosdistro foxy -y --ignore-src
+colcon build</code></pre></div>
+                    <p class="standard-text">
+                        The build ends with a summary like <code class="code-inline">Summary: 3 packages finished</code>
+                        and no failed package. The workspace is a copy: after changing anything in the repository's
+                        <code class="code-inline">src</code> folder, copy it again and repeat the last two commands.
+                    </p>
+                    <p class="standard-text">
+                        Interactive shells should see the same ROS2 setup as the robot's program. Yahboom's
+                        <code class="code-inline">/root/.bashrc</code> already loads ROS2 Foxy; check it also has this
+                        line, and add it at the end if it doesn't:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>grep ROS_DOMAIN_ID /root/.bashrc || echo 'export ROS_DOMAIN_ID=32' &gt;&gt; /root/.bashrc</code></pre></div>
+
+                    <h4 class="section-subtitle">4. Object detection model</h4>
+                    <p class="standard-text">
+                        Autonomous mode uses a YOLOv8s model converted for the RDK X3's neural accelerator (BPU), the
+                        file <code class="code-inline">yolov8s_640x480_bernoulli2_nv12.bin</code>. It goes in
+                        <code class="code-inline">sunriseRobot/app_SunriseRobot/models/vision_models/</code>; the model used
+                        at start is set by <code class="code-inline">default_vision_model</code> in
+                        <code class="code-inline">configs/robot_head.yaml</code>. Other models in the same folder
+                        (Ultralytics <code class="code-inline">.pt</code>, or <code class="code-inline">.tflite</code> for the
+                        Coral accelerator) can be selected with the controller, but they are much slower.
+                    </p>
+                    <div class="callout">
+                        <span class="callout-label">Coming soon</span>
+                        <p class="standard-text">
+                            The model file is not in the repository (it is too big for git), and I have not published
+                            it yet. This step will explain where to download it, and how to convert a model yourself.
+                            Without a model the robot still works, only the autonomous mode doesn't.
+                        </p>
+                    </div>
+
+                    <h4 class="section-subtitle">5. Hotspot</h4>
+                    <p class="standard-text">
+                        When there is no known Wi-Fi around, the robot can create its own network (a short press on
+                        the blue button switches between the two). Nothing to install: the robot asks NetworkManager
+                        to create it when needed. The settings are in
+                        <code class="code-inline">sunriseRobot/app_SunriseRobot/configs/robot_head.yaml</code>:
+                        <code class="code-inline">hotspot_ssid</code> (default <code class="code-inline">RDK-X3-Robot</code>),
+                        <code class="code-inline">hotspot_password</code> (change the default <code class="code-inline">12345678</code>;
+                        at least 8 characters) and <code class="code-inline">hotspot_ip</code>, the robot's address on its
+                        own network (<code class="code-inline">192.168.8.88</code>).
+                    </p>
+
+                    <h4 class="section-subtitle">6. Tailscale (optional)</h4>
+                    <p class="standard-text">
+                        <a href="https://tailscale.com/" class="standard-link">Tailscale</a> is a free VPN that lets the
+                        phone and VR apps reach the robot from any network (for example the phone on mobile data and
+                        the robot at home), with no router configuration. My script installs it and connects the robot
+                        to your account:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>bash /root/GIT/yahboom_rdk_x3_robot/sunriseRobot/script_launchers/install_tailscale.sh</code></pre></div>
+                    <p class="standard-text">
+                        It prints a link: open it in a browser on the PC and log in to Tailscale. At the end it shows
+                        the robot's Tailscale address (<code class="code-inline">100.x.y.z</code>), which you can also
+                        see at any time with <code class="code-inline">tailscale ip -4</code>. It reconnects on its own
+                        at every start.
+                    </p>
+
+                    <h4 class="section-subtitle">7. Start everything at boot</h4>
+                    <p class="standard-text">
+                        The robot's programs run as system services: they start at boot without a desktop, restart on
+                        their own if they crash, and keep their output in the system log. There are three:
+                        <code class="code-inline">robot_control</code> (the main program),
+                        <code class="code-inline">robot_fan</code> (switches the fan on) and
+                        <code class="code-inline">robot_supervisor</code> (system status and shutdown for the touch
+                        panel and the body buttons). The script installs them, makes the RDK X3 boot without a desktop,
+                        and moves the VNC server to the desktop, so it only runs when the desktop does.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>bash /root/GIT/yahboom_rdk_x3_robot/sunriseRobot/script_launchers/install_services.sh
+reboot</code></pre></div>
+                    <p class="standard-text">
+                        After about a minute the OLED screen shows the mode, the address and the battery, and the PS2
+                        controller drives the robot. From the PC:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>systemctl status robot_control robot_fan robot_supervisor   <span class="c"># all "active"</span>
+journalctl -u robot_control -f                               <span class="c"># live output, Ctrl+C to leave</span></code></pre></div>
+                    <p class="standard-text">
+                        Until the Jetson is set up, the log complains that it cannot reach it: that's expected, the
+                        rest works without it. When you need the desktop (for example for VNC), hold the red button
+                        until the robot beeps, or run <code class="code-inline">systemctl isolate graphical.target</code>.
+                    </p>
+
+                    <h4 class="section-subtitle">8. Optional: slim the system</h4>
+                    <p class="standard-text">
+                        A few background services of the image are useless on a robot: automatic package updates
+                        (they slow the robot down at random times), Bluetooth (there is no adapter), the modem manager
+                        (it probes serial ports, including the robot's own), and some others. I switched them off:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>systemctl disable --now apt-daily.timer apt-daily-upgrade.timer motd-news.timer \
+    whoopsie ModemManager lvm2-monitor bluetooth blueman-mechanism</code></pre></div>
+                    <p class="standard-text">
+                        After this, packages are never updated on their own: run <code class="code-inline">apt update</code>
+                        yourself before installing something.
+                    </p>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== JETSON SYSTEM -->
+                <section id="jetson-system" class="standard-section">
+                    <h3 class="section-title">Jetson: system</h3>
+                    <p class="standard-text">
+                        This is the trickiest part of the setup, so read this paragraph before starting. The Jetson Nano
+                        of the Yahboom arm kit is the version with built-in memory (eMMC, 16 GB, too small) and no card
+                        slot on the module itself; Yahboom sets it up to start from the USB drive included in the kit.
+                        USB drives proved unreliable as the system drive on this Jetson (sometimes it did not find them
+                        at start, and my drive ended up returning corrupted data), so mine runs from a microSD card in
+                        the slot of the carrier board, the board the module sits on.
+                    </p>
+                    <p class="standard-text">
+                        The catch: the Jetson's bootloader cannot read that slot. So the kernel and the few files needed
+                        to start are placed on the built-in eMMC memory, and they tell the kernel to use the card for
+                        everything else. NVIDIA's standard hardware description also has the slot switched off, so a
+                        slightly modified copy of it goes on the eMMC too. You prepare all this once, from the system on
+                        the USB drive; after that the USB drive is never used again.
+                    </p>
+
+                    <h4 class="section-subtitle">1. First start, from the USB drive</h4>
+                    <ol class="numbered-list">
+                        <li>The kit's USB drive comes with Yahboom's system already written (it is also on the
+                            <a href="http://www.yahboom.net/study/Dofbot-Jetson_nano" class="standard-link">Yahboom DOFBOT Jetson Nano</a>
+                            page). Plug it in, connect screen, keyboard and mouse, then switch on. The user is
+                            <code class="code-inline">jetson</code>, password <code class="code-inline">yahboom</code>.
+                            The desktop may be in Chinese: the language can be changed in Settings, "Region &amp; Language".</li>
+                        <li>Connect to your Wi-Fi from the network icon, and find the address with
+                            <code class="code-inline">ip -br addr show wlan0</code>. Reserve it in your router if you can.</li>
+                        <li>Copy your SSH key from the PC, as for the RDK X3:
+                            <div class="cmd"><span class="cmd-where">PC (PowerShell)</span><pre class="code-block"><code>type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh jetson@JETSON_IP "mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys"</code></pre></div></li>
+                    </ol>
+
+                    <h4 class="section-subtitle">2. Prepare the card</h4>
+                    <ol class="numbered-list">
+                        <li>Write the same Yahboom Jetson image to the microSD card, on the PC, as explained
+                            <a href="#os-images" class="standard-link">above</a>.</li>
+                        <li>Enlarge the system partition to the whole card. This needs Linux, and the RDK X3 is a Linux
+                            computer: put the card in the reader and the reader in a USB port of the RDK X3. Find the
+                            card with <code class="code-inline">lsblk</code> (I assume <code class="code-inline">/dev/sda</code>
+                            below; check the size). The system partition is called APP, it is number 1 and the last one
+                            on the card. First read its start sector and its unique ID ("Partition unique GUID"),
+                            and <strong>write the ID down</strong>: you need it in the next step.
+                            <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>sgdisk -i 1 /dev/sda    <span class="c"># "First sector" and "Partition unique GUID"</span></code></pre></div>
+                            Then recreate the partition with the same start and the same ID, up to the end of the card,
+                            and enlarge the file system on it:
+                            <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>umount /dev/sda1                              <span class="c"># the RDK X3 mounts it on its own</span>
+sgdisk -b /root/card_gpt_backup.bin /dev/sda  <span class="c"># backup of the partition table</span>
+sgdisk -e /dev/sda                            <span class="c"># move the backup table to the real end of the card</span>
+sgdisk -d 1 -n 1:START_SECTOR:0 -t 1:8300 -c 1:APP -u 1:PARTITION_GUID /dev/sda
+partprobe /dev/sda; umount /dev/sda1          <span class="c"># it gets mounted again</span>
+e2fsck -f -p /dev/sda1 &amp;&amp; resize2fs /dev/sda1</code></pre></div>
+                            Keeping the same start sector keeps the data; keeping the same ID matters because the
+                            Jetson will look for the system by that ID.</li>
+                    </ol>
+
+                    <h4 class="section-subtitle">3. Start files on the eMMC</h4>
+                    <p class="standard-text">
+                        Back on the Jetson, still running from the USB drive (the card stays out). These commands put
+                        the kernel, a modified hardware description with the card slot switched on, and a start menu
+                        on the eMMC. The slot is the one NVIDIA calls <code class="code-inline">sdhci@700b0400</code>
+                        (SDMMC3); NVIDIA's settings for this module already configure it as an SD slot, it is only
+                        marked as disabled.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code><span class="c"># the eMMC's first partition, formatted so the bootloader can read it.</span>
+<span class="c"># Only if it has no file system yet ("sudo blkid /dev/mmcblk0p1" shows nothing)</span>
+sudo mkfs.ext4 -L EMMCBOOT -O ^64bit,^metadata_csum /dev/mmcblk0p1
+
+sudo mkdir -p /mnt/emmc &amp;&amp; sudo mount /dev/mmcblk0p1 /mnt/emmc
+sudo mkdir -p /mnt/emmc/boot/extlinux
+sudo cp /boot/Image /boot/initrd /mnt/emmc/boot/
+
+<span class="c"># the standard hardware description, with the card slot switched on</span>
+D=/mnt/emmc/boot/tegra210-p3448-0002-p3449-0000-b00-sdmmc3.dtb
+sudo cp /boot/tegra210-p3448-0002-p3449-0000-b00.dtb $D
+sudo fdtput -t s $D /sdhci@700b0400 status okay
+sudo fdtput $D /sdhci@700b0400 non-removable
+
+<span class="c"># the start menu (next block), then</span>
+sudo nano /mnt/emmc/boot/extlinux/extlinux.conf</code></pre></div>
+                    <p class="standard-text">
+                        Write this in the file, with the ID you wrote down in step 2 after
+                        <code class="code-inline">PARTUUID=</code> (in lowercase), then save with Ctrl+O, Enter, Ctrl+X:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">/mnt/emmc/boot/extlinux/extlinux.conf</span><pre class="code-block"><code>TIMEOUT 50
+DEFAULT sdcard
+
+LABEL sdcard
+      MENU LABEL 1. SD card in the carrier slot (SDMMC3)
+      LINUX /boot/Image
+      INITRD /boot/initrd
+      FDT /boot/tegra210-p3448-0002-p3449-0000-b00-sdmmc3.dtb
+      APPEND ${cbootargs} quiet root=PARTUUID=PARTITION_GUID rw rootwait rootfstype=ext4 console=ttyS0,115200n8 console=tty0 fbcon=map:0 net.ifnames=0
+
+LABEL usb
+      MENU LABEL 2. USB drive (sda1), original hardware description
+      LINUX /boot/Image
+      INITRD /boot/initrd
+      APPEND ${cbootargs} quiet root=/dev/sda1 rw rootwait rootfstype=ext4 console=ttyS0,115200n8 console=tty0 fbcon=map:0 net.ifnames=0</code></pre></div>
+                    <p class="standard-text">
+                        The second entry is a way back: if the card does not start, pick it in the menu shown at start
+                        (with the USB drive plugged in again). Keep a copy of the files in
+                        <code class="code-inline">/mnt/emmc/boot</code> on the PC, next to your card images: an image of the
+                        card does not include them. Then <code class="code-inline">sudo umount /mnt/emmc</code> and switch
+                        the Jetson off.
+                    </p>
+
+                    <h4 class="section-subtitle">4. First start from the card</h4>
+                    <ol class="numbered-list">
+                        <li><strong>Unplug the USB drive, for good.</strong> The card is a copy of it, with the same
+                            IDs, so with both plugged in the Jetson may start from either.</li>
+                        <li>With the Jetson off, push the card into the carrier board's slot (contacts towards the
+                            board) until it clicks.</li>
+                        <li>Switch on, log in over SSH, and check:
+                            <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>findmnt /                          <span class="c"># SOURCE is /dev/mmcblk1p1</span>
+df -h /                            <span class="c"># about the size of the card</span>
+dmesg | grep -i "mmc1: new"        <span class="c"># "new ultra high speed SDR104 SDXC card"</span>
+cat /proc/device-tree/sdhci@700b0400/status   <span class="c"># okay</span></code></pre></div></li>
+                        <li>Lock the kernel and NVIDIA's system packages, so that an update can never replace them.
+                            The kernel that actually starts is the copy on the eMMC: an updated kernel would only land
+                            on the card, without matching drivers, and the Jetson would not start properly anymore.
+                            This is the last release for the Jetson Nano anyway.
+                            <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>sudo apt-mark hold $(dpkg -l "nvidia-l4t-*" | awk '/^ii/{print $2}')
+apt-mark showhold    <span class="c"># about 27 packages</span></code></pre></div></li>
+                    </ol>
+                    <p class="standard-text">
+                        If instead the start stops at a <code class="code-inline">bash-4.4#</code> prompt, the card was not
+                        found in time: see <a href="#troubleshooting" class="standard-link">Troubleshooting</a>.
+                    </p>
+
+                    <h4 class="section-subtitle">5. Network</h4>
+                    <p class="standard-text">
+                        The card has the same Wi-Fi settings as the USB drive. Now the fixed address for the cable to
+                        the RDK X3:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code><span class="c"># the wired profile is "Wired connection 1", or "有线连接 1" on the Chinese desktop</span>
+nmcli connection show
+sudo nmcli connection modify "Wired connection 1" connection.id ethernet_connection
+sudo nmcli connection modify ethernet_connection ipv4.method manual ipv4.addresses 192.168.10.10/24
+sudo nmcli connection up ethernet_connection
+ping -c 3 192.168.10.11    <span class="c"># the RDK X3 answers</span></code></pre></div>
+                    <p class="standard-text">
+                        From now on the Jetson can also be reached through the RDK X3, even when its Wi-Fi is down:
+                        <code class="code-inline">ssh -J root@RDK_X3_IP jetson@192.168.10.10</code>.
+                    </p>
+
+                    <h4 class="section-subtitle">6. Automatic login and remote desktop</h4>
+                    <p class="standard-text">
+                        The Jetson's programs start when the desktop logs in, so it must log in on its own. Check
+                        <code class="code-inline">/etc/gdm3/custom.conf</code> (<code class="code-inline">sudo nano /etc/gdm3/custom.conf</code>):
+                        the <code class="code-inline">[daemon]</code> section must contain these lines, without a
+                        <code class="code-inline">#</code> in front:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">/etc/gdm3/custom.conf</span><pre class="code-block"><code>[daemon]
+AutomaticLoginEnable=true
+AutomaticLogin=jetson
+WaylandEnable=false</code></pre></div>
+                    <p class="standard-text">
+                        For a remote desktop, the Jetson uses the Vino VNC server. If your image does not have it yet:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>sudo apt install -y vino
+gsettings set org.gnome.Vino prompt-enabled false
+gsettings set org.gnome.Vino require-encryption false
+gsettings set org.gnome.Vino authentication-methods "['vnc']"
+gsettings set org.gnome.Vino vnc-password $(echo -n 'VNC_PASSWORD' | base64)
+mkdir -p ~/.config/autostart
+printf '[Desktop Entry]\nType=Application\nName=Vino VNC server\nExec=/usr/lib/vino/vino-server\n' \
+    &gt; ~/.config/autostart/vino-server.desktop</code></pre></div>
+                    <p class="standard-text">
+                        Vino only accepts passwords up to 8 characters. Without a screen attached the desktop starts at
+                        640x480, which is unusable over VNC; a script added in the next section fixes that.
+                    </p>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== JETSON SOFTWARE -->
+                <section id="jetson-software" class="standard-section">
+                    <h3 class="section-title">Jetson: software</h3>
+
+                    <h4 class="section-subtitle">1. Download the code</h4>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>mkdir -p ~/GIT &amp;&amp; cd ~/GIT
+git clone --recursive -b claude https://github.com/marco-conciatori-public/voice_robot_interaction.git
+cd voice_robot_interaction
+chmod +x scripts/*.sh</code></pre></div>
+                    <p class="standard-text">
+                        As on the RDK X3, <code class="code-inline">-b claude</code> and <code class="code-inline">--recursive</code>
+                        both matter, and the path (<code class="code-inline">/home/jetson/GIT/voice_robot_interaction</code>)
+                        is the one the scripts expect.
+                    </p>
+
+                    <h4 class="section-subtitle">2. Gemini API key</h4>
+                    <p class="standard-text">
+                        The voice interaction uses Google's Gemini models through their API. Create a free key in
+                        <a href="https://aistudio.google.com/apikey" class="standard-link">Google AI Studio</a> (log in
+                        with your Google account, "Create API key"). The free tier allows about 20 requests a day per
+                        model, and one voice command can use several (the robot looks through the camera, acts, then
+                        looks again), so it is enough to try it and for light use. Put the key, alone, in a text file
+                        on the Jetson:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>nano ~/GIT/voice_robot_interaction/google_ai_studio/gemini_api_key.txt</code></pre></div>
+                    <p class="standard-text">
+                        The file is ignored by git, so it is never uploaded. Never put the key anywhere public.
+                    </p>
+
+                    <h4 class="section-subtitle">3. Python 3.12 with uv</h4>
+                    <p class="standard-text">
+                        The Jetson's own Python is 3.6, far too old for Google's library. Instead of building a newer
+                        Python from source (two hours on the Nano), <a href="https://docs.astral.sh/uv/" class="standard-link">uv</a>
+                        downloads a ready-made one, used only by this project (in the
+                        <code class="code-inline">.venv</code> folder). The code does not use the Jetson's GPU, so a
+                        standalone Python is fine.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env          <span class="c"># puts uv on the PATH</span>
+cd ~/GIT/voice_robot_interaction
+uv venv .venv --python 3.12
+source .venv/bin/activate
+uv pip install --only-binary :all: pyyaml numpy opencv-python google-genai pygame psutil
+uv pip install smbus                 <span class="c"># no ready-made package exists: it compiles, a few seconds</span>
+python -c "import yaml, numpy, cv2, google.genai, pygame, psutil, smbus; print('all imports OK')"</code></pre></div>
+                    <p class="standard-text">
+                        Why <code class="code-inline">--only-binary :all:</code>: this Ubuntu (18.04) is old, and the newest
+                        versions of some packages only ship ready-made builds for newer systems. With this option uv
+                        picks the newest version that has a build for this system, instead of trying to compile it,
+                        which on the Nano can take hours or fail. If <code class="code-inline">smbus</code> fails because
+                        a compiler is missing: <code class="code-inline">sudo apt install build-essential</code>.
+                        The versions that worked for me in December 2026: Python 3.12.16, numpy 2.5.5, opencv-python
+                        5.1.0.95, google-genai 3.7.0, pygame 2.6.1, psutil 7.2.2, smbus 1.1.post2.
+                    </p>
+                    <div class="callout warning">
+                        <span class="callout-label">Use the project's Python</span>
+                        <p class="standard-text">
+                            Always run the project's programs with the Python in <code class="code-inline">.venv</code>
+                            (activate it with <code class="code-inline">source ~/GIT/voice_robot_interaction/.venv/bin/activate</code>).
+                            The system's <code class="code-inline">python3</code> finds a broken OpenCV and fails.
+                        </p>
+                    </div>
+
+                    <h4 class="section-subtitle">4. Check that it works</h4>
+                    <p class="standard-text">
+                        With the RDK X3 on and its main program running (and the arm camera plugged in before the
+                        Jetson was switched on):
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>cd ~/GIT/voice_robot_interaction &amp;&amp; source .venv/bin/activate
+python scripts/camera_preview.py              <span class="c"># arm camera: from the desktop (VNC), it opens a window</span>
+bash scripts/start_main_thread_terminal.sh    <span class="c"># main program; its log is output/main_thread.log</span></code></pre></div>
+                    <p class="standard-text">
+                        With the main program running, the arm answers the controller, and the RDK X3's log no longer
+                        complains about the Jetson. Try the voice once: hold the PS2 controller's X button (the lower
+                        one of the four on the right), say "move forward a little", release, and wait a few seconds.
+                        One short test is enough, remember the daily limit.
+                    </p>
+
+                    <h4 class="section-subtitle">5. Start at boot</h4>
+                    <p class="standard-text">
+                        Three things start at every login. First, the main program and the resolution fix are two
+                        desktop autostart entries:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>mkdir -p ~/.config/autostart
+printf '[Desktop Entry]\nType=Application\nName=Robot main thread\nExec=bash /home/jetson/GIT/voice_robot_interaction/scripts/start_main_thread_terminal.sh\n' \
+    &gt; ~/.config/autostart/robot_main_thread.desktop
+printf '[Desktop Entry]\nType=Application\nName=Change resolution\nExec=bash /home/jetson/GIT/voice_robot_interaction/scripts/change_resolution.sh\n' \
+    &gt; ~/.config/autostart/change_resolution.desktop</code></pre></div>
+                    <p class="standard-text">
+                        <code class="code-inline">change_resolution.sh</code> sets the desktop to 1920x1080 when no screen
+                        is attached, for VNC; with a screen (like the touch panel) it does nothing.
+                    </p>
+                    <p class="standard-text">
+                        Second, the touch panel is a service of the <code class="code-inline">jetson</code> user, restarted
+                        if it crashes. It only starts when a screen is connected at login, so without the screen the
+                        VNC desktop stays free. Install it once (no sudo):
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>bash ~/GIT/voice_robot_interaction/scripts/install_panel_service.sh</code></pre></div>
+                    <p class="standard-text">
+                        Third, a lighter desktop. The standard Ubuntu desktop (Unity) uses about half a gigabyte of the
+                        memory that the Jetson shares between CPU and GPU. My script switches the automatic login to a
+                        bare Openbox session, which only keeps what the robot needs, and adds the autostart entry that
+                        keeps the screen on and starts the panel. It asks for the sudo password once:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>bash ~/GIT/voice_robot_interaction/scripts/install_openbox_session.sh
+sudo reboot</code></pre></div>
+                    <p class="standard-text">
+                        After the restart (about a minute and a half), the touch panel appears on its screen and the
+                        main program's terminal is open on the desktop. Over VNC, the Openbox desktop is just a
+                        background with that terminal: right-click it for a menu (terminal), Alt+Tab to switch windows.
+                        Going back to Unity is explained at the top of the script.
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code><span class="c"># over SSH, systemctl --user first needs this line</span>
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+systemctl --user status robot_panel           <span class="c"># active</span>
+tail -f ~/GIT/voice_robot_interaction/output/main_thread.log</code></pre></div>
+
+                    <h4 class="section-subtitle">6. Optional: slim the system</h4>
+                    <p class="standard-text">
+                        As on the RDK X3, I switched off the automatic updates and a few services the robot does not
+                        need; the desktop helpers are switched off by an autostart entry with
+                        <code class="code-inline">Hidden=true</code>, which needs no sudo:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">Jetson</span><pre class="code-block"><code>sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer motd-news.timer \
+    ModemManager kerneloops apport
+for APP in gnome-software-service update-notifier org.gnome.DejaDup.Monitor zeitgeist-datahub; do
+    printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' $APP &gt; ~/.config/autostart/$APP.desktop
+done</code></pre></div>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== APPS -->
+                <section id="apps" class="standard-section">
+                    <h3 class="section-title">Phone and VR apps</h3>
+                    <p class="standard-text">
+                        Both apps are ready-made Android packages (apk) in the robot repository:
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/raw/claude/RobotMobile.apk" class="standard-link">RobotMobile.apk</a>
+                        for an Android phone, and
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/raw/claude/RobotVR.apk" class="standard-link">RobotVR.apk</a>
+                        for the Meta Quest 3 (the only headset I tried).
+                    </p>
+
+                    <h4 class="section-subtitle">Install</h4>
+                    <ul class="first-level">
+                        <li><strong>Phone:</strong> download RobotMobile.apk on the phone and open it. Android asks to
+                            allow installing apps from that source (the browser or the file manager): allow it, then
+                            install.</li>
+                        <li><strong>Quest 3:</strong> apps from outside Meta's store need developer mode. Create a
+                            developer organisation on Meta's developer site (free), then switch on developer mode for
+                            the headset in the Meta Horizon phone app (the headset's settings, "Developer mode").
+                            Connect the headset to the PC with a USB cable, accept the prompt in the headset, and
+                            install the apk with <a href="https://sidequestvr.com/setup-howto" class="standard-link">SideQuest</a>
+                            (or <code class="code-inline">adb install RobotVR.apk</code>). The app is then in the library,
+                            under "Unknown sources".</li>
+                    </ul>
+
+                    <h4 class="section-subtitle">Connect</h4>
+                    <ol class="numbered-list">
+                        <li>The phone or headset must reach the robot: same Wi-Fi network, or the robot's hotspot
+                            (network <code class="code-inline">RDK-X3-Robot</code>, robot address
+                            <code class="code-inline">192.168.8.88</code>), or Tailscale from anywhere (below).</li>
+                        <li>Switch on the robot's ROS2 connection for the apps, which is off at start: a long press of
+                            the blue button (until it beeps), or R1 on the PS2 controller in wheels mode, or its
+                            toggle on the touch panel. It takes a few seconds.</li>
+                        <li>In the app's settings, set the robot's address (its Wi-Fi, hotspot or Tailscale address)
+                            and port <code class="code-inline">10000</code>. The status in the menu turns to connected and
+                            the camera image appears.</li>
+                    </ol>
+                    <p class="standard-text">
+                        <strong>Over the Internet:</strong> install Tailscale on the phone (Google Play) and log in with
+                        the same account as the robot. The Quest's store does not list VPN apps, so on the headset
+                        sideload the Android apk from <a href="https://pkgs.tailscale.com/stable/#android" class="standard-link">Tailscale's download page</a>,
+                        like the robot app. Then use the robot's Tailscale address in the app.
+                    </p>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== DAILY USE -->
+                <section id="daily-use" class="standard-section">
+                    <h3 class="section-title">Daily use</h3>
+                    <ul class="first-level">
+                        <li><strong>Switching on:</strong> switch on both batteries; everything starts on its own in
+                            about a minute (the touch panel a little later).</li>
+                        <li><strong>Switching off:</strong> hold both buttons on the robot's body together for 5
+                            seconds (or "Shut down" on the touch panel). The arm folds, the robot beeps, and both
+                            computers shut down. Then wait a little before switching the batteries off: the fans and
+                            board lights stay on, so there is no sign yet of when it is done (the RDK X3 is off about 7
+                            seconds after the 5-second hold; I have not timed the Jetson yet). Cutting the power while a
+                            computer is running can damage its card.</li>
+                        <li><strong>Batteries:</strong> the RDK X3 shows its battery on the OLED screen and on the
+                            panel. The Jetson cannot measure its own battery (yet): its battery lasts longer, so I
+                            recharge both when the RDK X3's is low. Don't let LiPo batteries run completely empty.</li>
+                        <li><strong>Saving the cards:</strong> once everything works, save an image of both cards (see
+                            <a href="#os-images" class="standard-link">Write and save OS images</a>), and keep the Jetson's
+                            eMMC start files with it.</li>
+                        <li><strong>Updating:</strong> <code class="code-inline">git pull &amp;&amp; git submodule update --init --recursive</code>
+                            in the repository folder of each computer, then restart the programs
+                            (<code class="code-inline">systemctl restart robot_control</code> on the RDK X3; on the Jetson
+                            the simplest is a full shutdown and restart).</li>
+                    </ul>
+                </section>
+
+                <hr class="standard-hr">
+
+                <!-- =============================================================== TROUBLESHOOTING -->
+                <section id="troubleshooting" class="standard-section">
+                    <h3 class="section-title">Troubleshooting</h3>
+                    <p class="standard-text">Problems I actually ran into, and what solved them.</p>
+
+                    <h4 class="section-subtitle">RDK X3</h4>
+                    <ul class="first-level">
+                        <li><strong>Strange behaviour, devices "busy":</strong> two copies of the main program are
+                            running. Don't start it by hand (<code class="code-inline">start_robot_control.sh</code>)
+                            while the service runs; stop the service first with
+                            <code class="code-inline">systemctl stop robot_control</code>.</li>
+                        <li><strong>The main program does not start anymore:</strong> after 5 crashes within 5 minutes,
+                            systemd stops trying. Read why in <code class="code-inline">journalctl -u robot_control -b</code>,
+                            fix it, then <code class="code-inline">systemctl reset-failed robot_control &amp;&amp; systemctl start robot_control</code>.</li>
+                        <li><strong>The wheels keep turning after the program crashed:</strong> the motor board keeps
+                            its last command forever. The service sends a stop after every exit, crashes included; if
+                            you started the program by hand, stop the wheels with
+                            <code class="code-inline">python3 /root/GIT/yahboom_rdk_x3_robot/sunriseRobot/app_SunriseRobot/stop_motors.py</code>.</li>
+                        <li><strong>The arm does not move after the start:</strong> sometimes it starts with the motors
+                            released (it can be moved by hand). In an arm sub-mode, press Start on the controller.</li>
+                    </ul>
+
+                    <h4 class="section-subtitle">Jetson</h4>
+                    <ul class="first-level">
+                        <li><strong>The start stops at a <code class="code-inline">bash-4.4#</code> prompt:</strong> the
+                            system did not find the card within 10 seconds. Type
+                            <code class="code-inline">dmesg | grep -i mmc | tail -n 12</code>: if no line says
+                            "mmc1: new ... SD card", the slot does not see the card (check it is pushed in fully, and
+                            that the eMMC files of step 3 are right). If the card is there but was slow, you can
+                            continue by hand:
+                            <div class="cmd"><span class="cmd-where">Jetson (bash-4.4# prompt)</span><pre class="code-block"><code>mount /dev/mmcblk1p1 /mnt
+cd /mnt
+mount --move . /
+exec chroot . /sbin/init</code></pre></div></li>
+                        <li><strong>The camera does not open:</strong> it can only be opened by one program at a time.
+                            Stop the main program before running a camera script. Also check the camera was plugged in
+                            before switching on.</li>
+                        <li><strong>The voice does not answer, and the robot says it reached a limit:</strong> the free
+                            daily quota of the Gemini API is used up. It resets every day (around 9:00 in Italy).</li>
+                        <li><strong>The Jetson cannot be restarted over SSH:</strong> by design, only programs in the
+                            desktop session may shut it down without a password. Use the touch panel or the two body
+                            buttons, or <code class="code-inline">sudo reboot</code> with the password.</li>
+                        <li><strong>File system errors:</strong> the card's file system is never checked at start (the
+                            touch panel shows the error count of both computers). To repair it, put the card in a
+                            reader on the RDK X3 (or any Linux computer) and run <code class="code-inline">e2fsck -f /dev/sda1</code>
+                            with the card not mounted.</li>
+                    </ul>
                 </section>
 
             </div>

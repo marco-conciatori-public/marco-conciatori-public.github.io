@@ -437,3 +437,70 @@ pre.code-block {
     overflow-x: auto;
     line-height: 1.55;
 }
+/* comments inside a code block: dimmer than the commands */
+pre.code-block .c { color: rgba(231, 227, 216, 0.5); }
+
+/* a command block with a label saying where it runs (PC, RDK X3, Jetson) */
+div.cmd { margin: 0.75rem 0 1.5rem; }
+div.cmd > pre.code-block { border-top-left-radius: 0; }
+span.cmd-where {
+    display: block;
+    width: fit-content;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--surface);
+    background: var(--accent-ink);
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px 2px 0 0;
+}
+
+/* ------------------------------------------------------------- callouts */
+div.callout {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 3px;
+    padding: 0.9rem 1.1rem;
+    margin: 1rem 0 1.5rem;
+}
+div.callout > :last-child { margin-bottom: 0; }
+div.callout.warning { border-left-color: var(--hazard); }
+div.callout .callout-label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent-ink);
+    display: block;
+    margin-bottom: 0.25rem;
+}
+div.callout.warning .callout-label { color: var(--hazard); }
+
+/* ---------------------------------------------------------------- tables */
+table.spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    margin: 0.75rem 0 1.5rem;
+}
+table.spec-table th,
+table.spec-table td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    text-align: left;
+    vertical-align: top;
+}
+table.spec-table th {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    border-bottom-width: 2px;
+}
+div.table-wrap { overflow-x: auto; }
