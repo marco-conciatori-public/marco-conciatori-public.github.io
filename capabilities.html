@@ -256,12 +256,25 @@ title: "Mantis - Capabilities"
                             </p>
                         </div>
                         <div class="md:col-span-5">
-                            <img loading="lazy" src="https://res.cloudinary.com/dywsmv4ow/image/upload/f_auto,q_auto/v1755540187/frontal_camera_ur442q.jpg" alt="Forward Camera" class="rounded-lg w-full h-auto object-contain">
+                            <h4 class="element-title">Following a person (neural accelerator)</h4>
+                            <iframe loading="lazy"
+                                    src="https://player.cloudinary.com/embed/?cloud_name=dywsmv4ow&public_id=VID_20261202_214643004_qg32s4&profile=cld-default"
+                                    width="360"
+                                    height="640"
+                                    title="Autonomous agent following a person, with continuous tracking on the neural accelerator"
+                                    style="display: block; height: min(80vh, 640px); width: auto; max-width: 100%; aspect-ratio: 1080 / 1920; margin: 0 auto;"
+                                    allow="fullscreen; encrypted-media; gyroscope"
+                                    allowfullscreen
+                            ></iframe>
+                            <p class="standard-text mt-4">
+                                Continuous tracking in a dim room: the robot keeps steering toward me while it moves, with
+                                the headlight on.
+                            </p>
                         </div>
                     </div>
                     <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
                         <div class="overflow-hidden p-4">
-                            <h4 class="element-title">Search cat (lidar active)</h4>
+                            <h4 class="element-title">Search cat (lidar active, older stop-look-move)</h4>
                             <iframe loading="lazy"
                                     src="https://player.cloudinary.com/embed/?cloud_name=dywsmv4ow&public_id=vision_agent_lidar_y7uaq2&profile=cld-default"
                                     width="640"
@@ -273,7 +286,7 @@ title: "Mantis - Capabilities"
                             ></iframe>
                         </div>
                         <div class="overflow-hidden p-4">
-                            <h4 class="element-title">Search cat (lidar inactive)</h4>
+                            <h4 class="element-title">Search cat (lidar inactive, older stop-look-move)</h4>
                             <iframe loading="lazy"
                                     src="https://player.cloudinary.com/embed/?cloud_name=dywsmv4ow&public_id=vision_agent_no_lidar_ebxe74&profile=cld-default"
                                     width="640"
@@ -283,6 +296,10 @@ title: "Mantis - Capabilities"
                                     allow="fullscreen; encrypted-media; gyroscope"
                                     allowfullscreen
                             ></iframe>
+                        </div>
+                        <div class="overflow-hidden p-4">
+                            <h4 class="element-title">Front camera</h4>
+                            <img loading="lazy" src="https://res.cloudinary.com/dywsmv4ow/image/upload/f_auto,q_auto/v1755540187/frontal_camera_ur442q.jpg" alt="Forward Camera" class="rounded-lg w-full h-auto object-contain">
                         </div>
                     </div>
                 </section>
@@ -592,18 +609,39 @@ title: "Mantis - Capabilities"
                             boot, but the screen does not have a proper holder on the robot yet.
                         </p>
                     </div>
+                    <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="overflow-hidden p-4">
+                            <h4 class="element-title">Status page</h4>
+                            <img loading="lazy" src="https://res.cloudinary.com/dywsmv4ow/image/upload/f_auto,q_auto,w_1200/v1796759704/IMG_20261207_212703806_HDR_mdogn3.jpg" alt="Touch panel, Status page: mode, target, speed, vision model, battery, and processor, memory, disk and network of both computers, with a big red STOP button" class="rounded-lg w-full h-auto object-contain">
+                        </div>
+                        <div class="overflow-hidden p-4">
+                            <h4 class="element-title">Controls page</h4>
+                            <img loading="lazy" src="https://res.cloudinary.com/dywsmv4ow/image/upload/f_auto,q_auto,w_1200/v1796759704/IMG_20261207_212700010_HDR_p8cvcs.jpg" alt="Touch panel, Controls page: target, vision model and speed selectors, toggles for mode, headlight, lidar, hotspot and app connection, and the STOP button" class="rounded-lg w-full h-auto object-contain">
+                        </div>
+                        <div class="overflow-hidden p-4">
+                            <h4 class="element-title">Connected, not mounted yet</h4>
+                            <img loading="lazy" src="https://res.cloudinary.com/dywsmv4ow/image/upload/f_auto,q_auto,w_1200/v1796759704/IMG_20261207_212653627_HDR_yp7xgs.jpg" alt="The robot on its test stand, with the touch screen lying next to it, connected by cables" class="rounded-lg w-full h-auto object-contain">
+                        </div>
+                    </div>
                 </section>
 
                 <hr class="standard-hr">
                 <!-- Headlight -->
                 <section id="headlight" class="standard-section">
                     <h3 class="section-title">Headlight</h3>
-                    <div class="max-w-4xl">
-                        <p class="standard-text">
-                            An LED strip next to the front camera lights up the scene, so the object detection keeps working
-                            in dim rooms. It can be switched on and off with the controller, the apps and the touch panel,
-                            and in autonomous mode it turns on by itself when the camera image is dark.
-                        </p>
+                    <div class="grid md:grid-cols-12 gap-8 items-center">
+                        <div class="md:col-span-7">
+                            <p class="standard-text">
+                                An LED strip next to the front camera lights up the scene, so the object detection keeps
+                                working in dim rooms. It can be switched on and off with the controller, the apps and the
+                                touch panel, and in autonomous mode it turns on by itself when the camera image is dark.
+                                You can see it at work in the video of the
+                                <a href="#autonomous-agent-vision" class="standard-link">Autonomous Agent (Vision)</a>.
+                            </p>
+                        </div>
+                        <div class="md:col-span-5">
+                            <img loading="lazy" src="https://res.cloudinary.com/dywsmv4ow/video/upload/so_16,w_800,f_auto,q_auto/v1796759712/VID_20261202_214643004_qg32s4.jpg" alt="The robot in a dim room, its headlight lighting up the floor in front of it" class="rounded-lg w-full h-auto max-h-[450px] object-contain">
+                        </div>
                     </div>
                 </section>
 
@@ -611,7 +649,8 @@ title: "Mantis - Capabilities"
                 <!-- Body Buttons & Shutdown -->
                 <section id="body-buttons" class="standard-section">
                     <h3 class="section-title">Body Buttons &amp; Safe Shutdown</h3>
-                    <div class="max-w-4xl">
+                    <div class="grid md:grid-cols-12 gap-8 items-center">
+                    <div class="md:col-span-7">
                         <p class="standard-text">
                             Two push buttons on the robot's body give access to the most important functions without any
                             controller or connection:
@@ -632,6 +671,14 @@ title: "Mantis - Capabilities"
                             batteries off. Cutting the power while a computer is running can damage its memory card, so
                             this matters more than it seems. It works even if the robot's main program has crashed.
                         </p>
+                    </div>
+                    <div class="md:col-span-5">
+                        <img loading="lazy" src="assets/hardware/gpio_pins_components.jpg" alt="The two push buttons and the two-colour LED before mounting, each button with a label listing its short and long press" class="rounded-lg w-full h-auto object-contain">
+                        <p class="standard-text mt-4">
+                            The buttons and the LED before mounting, with their functions on labels. How they are wired
+                            is in the <a href="setup.html#wiring" class="standard-link">setup guide</a>.
+                        </p>
+                    </div>
                     </div>
                 </section>
 
