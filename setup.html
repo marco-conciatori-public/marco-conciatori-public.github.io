@@ -523,14 +523,19 @@ colcon build</code></pre></div>
                         (Ultralytics <code class="code-inline">.pt</code>, or <code class="code-inline">.tflite</code> for the
                         Coral accelerator) can be selected with the controller, but they are much slower.
                     </p>
-                    <div class="callout">
-                        <span class="callout-label">Coming soon</span>
-                        <p class="standard-text">
-                            The model file is not in the repository (it is too big for git), and I have not published
-                            it yet. This step will explain where to download it, and how to convert a model yourself.
-                            Without a model the robot still works, only the autonomous mode doesn't.
-                        </p>
-                    </div>
+                    <p class="standard-text">
+                        The model file is too big for git, so it is in the repository's
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/releases/latest" class="standard-link">releases</a>, together with a list of checksums
+                        (<code class="code-inline">SHA256SUMS.txt</code>). Download it straight to the robot, and check
+                        that the checksum matches the one in the list:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>mkdir -p /root/GIT/yahboom_rdk_x3_robot/sunriseRobot/app_SunriseRobot/models/vision_models
+cd /root/GIT/yahboom_rdk_x3_robot/sunriseRobot/app_SunriseRobot/models/vision_models
+wget https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/releases/latest/download/yolov8s_640x480_bernoulli2_nv12.bin
+sha256sum yolov8s_640x480_bernoulli2_nv12.bin</code></pre></div>
+                    <p class="standard-text">
+                        Without a model the robot still works, only the autonomous mode doesn't.
+                    </p>
 
                     <h4 class="section-subtitle">5. Hotspot</h4>
                     <p class="standard-text">
@@ -910,11 +915,16 @@ done</code></pre></div>
                 <section id="apps" class="standard-section">
                     <h3 class="section-title">Phone and VR apps</h3>
                     <p class="standard-text">
-                        Both apps are ready-made Android packages (apk) in the robot repository:
-                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/raw/claude/RobotMobile.apk" class="standard-link">RobotMobile.apk</a>
+                        Both apps are ready-made Android packages (apk) in the robot repository's
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/releases/latest" class="standard-link">releases</a>:
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/releases/latest/download/RobotMobile.apk" class="standard-link">RobotMobile.apk</a>
                         for an Android phone, and
-                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/raw/claude/RobotVR.apk" class="standard-link">RobotVR.apk</a>
+                        <a href="https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/releases/latest/download/RobotVR.apk" class="standard-link">RobotVR.apk</a>
                         for the Meta Quest 3 (the only headset I tried).
+                    </p>
+                    <p class="standard-text">
+                        <strong>Note:</strong> the current VR app is older than the push-to-talk voice commands: in the
+                        headset, the microphone only works as an intercom for now. A new version will follow.
                     </p>
 
                     <h4 class="section-subtitle">Install</h4>
@@ -961,10 +971,10 @@ done</code></pre></div>
                             about a minute (the touch panel a little later).</li>
                         <li><strong>Switching off:</strong> hold both buttons on the robot's body together for 5
                             seconds (or "Shut down" on the touch panel). The arm folds, the robot beeps, and both
-                            computers shut down. Then wait a little before switching the batteries off: the fans and
-                            board lights stay on, so there is no sign yet of when it is done (the RDK X3 is off about 7
-                            seconds after the 5-second hold; I have not timed the Jetson yet). Cutting the power while a
-                            computer is running can damage its card.</li>
+                            computers shut down. The fans and board lights stay on, so the best sign that it is done is
+                            the touch screen going dark, 5 to 6 seconds later (the RDK X3 is off about 7 seconds after
+                            the 5-second hold). Then switch the batteries off. Cutting the power while a computer is
+                            running can damage its card.</li>
                         <li><strong>Batteries:</strong> the RDK X3 shows its battery on the OLED screen and on the
                             panel. The Jetson cannot measure its own battery (yet): its battery lasts longer, so I
                             recharge both when the RDK X3's is low. Don't let LiPo batteries run completely empty.</li>
