@@ -62,8 +62,9 @@ title: "Mantis - Setup"
                     <ul class="first-level">
                         <li>All the components listed as used in the
                             <a href="hardware.html" class="standard-link">Hardware</a> section of this website.</li>
-                        <li>A computer. I use Windows for almost everything; a Linux computer is not needed (the one
-                            step that needs Linux is done on the robot itself).</li>
+                        <li>A computer. I use Windows for almost everything, but saving a card to an image file (a
+                            backup) needs Linux: a second computer, or a live USB stick of any Linux distribution, is
+                            enough.</li>
                         <li>Two microSD cards, one for each of the robot's computers. I use a 128 GB card for both
                             (the 64 GB card that comes with the RDK X3 robot is enough for the RDK X3).</li>
                         <li>A <strong>good</strong> microSD card reader for the computer. This matters more than it
@@ -263,39 +264,13 @@ title: "Mantis - Setup"
                             Win32DiskImager's "Verify" fails on these cards; you can ignore it.</li>
                     </ol>
 
-                    <h4 class="section-subtitle">Save a card to an image (Windows)</h4>
+                    <h4 class="section-subtitle">Save a card to an image (Linux)</h4>
                     <p class="standard-text">
-                        I wrote a small script for this, in the robot repository:
-                        <code class="code-inline">pc_tools/clone_sd_card.py</code>. It only reads the card, writes the
-                        image plus a checksum and a log, then reads the card again to verify the copy. To be safe it
-                        refuses any disk that does not match the number and the exact size you give it, so it cannot
-                        read (or damage) the wrong disk.
+                        For this I use a Linux computer: on Windows I have not found a way that works with these cards.
+                        A live USB stick of any Linux distribution is enough. The tool is <code class="code-inline">dd</code>,
+                        which copies a whole disk byte by byte; it can also write an image to a card, if you prefer it to
+                        Win32DiskImager.
                     </p>
-                    <ol class="numbered-list">
-                        <li>Install Python for Windows (any recent version) and download the repository (green "Code"
-                            button on GitHub, or <code class="code-inline">git clone</code>).</li>
-                        <li>Connect the card, and find its disk number and exact size in PowerShell:
-                            <div class="cmd"><span class="cmd-where">PC (PowerShell)</span><pre class="code-block"><code>Get-Disk</code></pre></div></li>
-                        <li>Write them in <code class="code-inline">pc_tools/clone_sd_card.json</code>
-                            (<code class="code-inline">disk_number</code>, <code class="code-inline">expected_size_bytes</code>),
-                            together with the folder and name of the image file.</li>
-                        <li>Run the script as administrator, for example from a Command Prompt opened with "Run as
-                            administrator": <code class="code-inline">python C:\PATH\TO\yahboom_rdk_x3_robot\pc_tools\clone_sd_card.py</code>.
-                            With my reader it reads about 20 MB/s, so a 128 GB card takes nearly two hours, plus the
-                            same again for the verification.</li>
-                        <li>Windows shows a drive letter for every partition of a Linux card and may offer to format
-                            them: always Cancel.</li>
-                    </ol>
-                    <p class="standard-text">
-                        <strong>Tip:</strong> an image file is as big as the whole card, but it compresses very well
-                        if the free space on the card is zeros. Before saving, run this once on the robot computer
-                        that uses the card (it fills the free space with zeros and then deletes the filler; it takes a
-                        few minutes):
-                    </p>
-                    <div class="cmd"><span class="cmd-where">RDK X3 or Jetson</span><pre class="code-block"><code>sudo nohup sh -c 'dd if=/dev/zero of=/zero.fill bs=4M; sync; rm -f /zero.fill; sync' &gt; /tmp/zerofill.log 2&gt;&amp;1 &amp;</code></pre></div>
-
-                    <h4 class="section-subtitle">On Linux (both writing and saving)</h4>
-                    <p class="standard-text">If you prefer Linux, <code class="code-inline">dd</code> does both:</p>
                     <ol class="numbered-list">
                         <li>Connect the card and find its name with <code class="code-inline">lsblk</code>: it shows all the
                             drives, recognise the card by its size. It is something like
@@ -312,8 +287,23 @@ sudo dd if=/dev/sdX of=/PATH/TO/robot_backup_DATE.img bs=4M status=progress
 <span class="c"># write an image to the card</span>
 sudo dd if=/PATH/TO/IMAGE.img of=/dev/sdX bs=4M status=progress conv=fsync</code></pre></div>
                             Double-check <code class="code-inline">of=</code> before pressing Enter: dd overwrites
-                            whatever you point it at, without asking.</li>
+                            whatever you point it at, without asking. Saving a 128 GB card takes a long time (about two
+                            hours at 20 MB/s, the speed of my reader): don't interrupt it.</li>
                     </ol>
+                    <p class="standard-text">
+                        <strong>Tip:</strong> an image file is as big as the whole card, but it compresses very well
+                        if the free space on the card is zeros. Before saving, run this once on the robot computer
+                        that uses the card (it fills the free space with zeros and then deletes the filler; it takes a
+                        few minutes):
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3 or Jetson</span><pre class="code-block"><code>sudo nohup sh -c 'dd if=/dev/zero of=/zero.fill bs=4M; sync; rm -f /zero.fill; sync' &gt; /tmp/zerofill.log 2&gt;&amp;1 &amp;</code></pre></div>
+                    <p class="standard-text">Then save it compressed, and decompress it on the fly when writing it back:</p>
+                    <div class="cmd"><span class="cmd-where">Linux PC</span><pre class="code-block"><code>sudo dd if=/dev/sdX bs=4M status=progress | gzip &gt; /PATH/TO/robot_backup_DATE.img.gz
+gunzip -c /PATH/TO/robot_backup_DATE.img.gz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync</code></pre></div>
+                    <p class="standard-text">
+                        To write a compressed image with Win32DiskImager instead, decompress it first (for example with
+                        7-Zip).
+                    </p>
 
                     <h4 class="section-subtitle">Using a bigger card than the image</h4>
                     <p class="standard-text">
