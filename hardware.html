@@ -29,7 +29,8 @@ title: "Mantis - Hardware"
                     In case you want to build my same robot buying only the necessary components, or you want to create
                     something different, here is a list of all the packages that I used, specifying which components
                     were used and which were not. But keep in mind, the robot could still grow and change, so this list
-                    may be updated in the future.
+                    may be updated in the future. How everything is connected is in the
+                    <a href="setup.html#wiring" class="standard-link">Setup</a> guide.
                 </p>
 
                 <!-- Original Robot (Yahboom RDK X3 Robot) -->
@@ -40,7 +41,10 @@ title: "Mantis - Hardware"
                             <img loading="lazy" src="assets/hardware/rdk_x3_development_board.jpg" alt="RDK X3 Development Board" class="component-image h-32 rounded-lg flex-shrink-0 mb-4 md:mb-0">
                             <div>
                                 <h4 class="section-subtitle">RDK X3 Development Board</h4>
-                                <p class="standard-text">The main processor. It came already set up with Ubuntu 18.04.</p>
+                                <p class="standard-text">
+                                    The main computer (4 GB of RAM), running Yahboom's Ubuntu 20.04 image with ROS2. It
+                                    has its own small neural accelerator (BPU), which now runs the object detection.
+                                </p>
                             </div>
                         </div>
                         <div class="hardware-card">
@@ -124,10 +128,11 @@ title: "Mantis - Hardware"
                         <div class="hardware-card">
                             <img loading="lazy" src="assets/hardware/battery_main.png" alt="Battery" class="component-image h-32 rounded-lg flex-shrink-0 mb-4 md:mb-0">
                             <div>
-                                <h4 class="section-subtitle">Battery</h4>
+                                <h4 class="section-subtitle">Battery (no longer used)</h4>
                                 <p class="standard-text">
-                                    Powers the ROS Expansion Board and all connected components. It can last from 30 minutes to
-                                    a few hours depending on usage. Its specific charger is also included.
+                                    An 18650 battery pack (7.4 V, 6600 mAh) with its own charger. It powered the ROS Expansion
+                                    Board and everything connected to it, but I replaced it with a LiPo battery (see
+                                    <a href="#single-components" class="standard-link">Separately Acquired Components</a>).
                                 </p>
                             </div>
                         </div>
@@ -181,17 +186,15 @@ title: "Mantis - Hardware"
                             <div>
                                 <h4 class="section-subtitle">Jetson Nano Board</h4>
                                 <p class="standard-text">
-                                    The arm's computer, which in the current setup, is used only for voice interaction. It
-                                    includes a wireless network card.
+                                    The arm's computer (4 GB of RAM), with a wireless network card. In my robot it drives the
+                                    arm, owns the arm camera, runs the voice interaction and the touch panel. It is connected
+                                    to the RDK X3 with a network cable.
                                 </p>
-                                <p class="standard-text"><strong>Note 1:</strong> the Yahboom one is configured
-                                    to boot from USB instead of a TF Card. It is possible to revert the change, everything is
-                                    explained on their robotic arm and Jetson Nano guides, but I kept it as is.
-                                </p>
-                                <p class="standard-text"><strong>Note 2:</strong> the Jetson Nano, for now, is used
-                                    only for the voice interaction, so it is not strictly necessary. I am using it mainly
-                                    because I already have it. However, it is possible in the future it will be used for more
-                                    functions.
+                                <p class="standard-text"><strong>Note:</strong> this is the version of the module with
+                                    built-in memory (eMMC) and no card slot of its own, and Yahboom sets it up to start from the
+                                    USB drive below. Mine runs from a microSD card in the slot of the carrier board instead,
+                                    which needs a few extra steps, all explained in the
+                                    <a href="setup.html#jetson-system" class="standard-link">Setup</a> guide.
                                 </p>
                             </div>
                         </div>
@@ -200,8 +203,10 @@ title: "Mantis - Hardware"
                             <div>
                                 <h4 class="section-subtitle">U Disk</h4>
                                 <p class="standard-text">
-                                    A metal USB drive that contains the OS and memory for the Jetson Nano. It can be changed for
-                                    more memory, the provided one has 64 GB.
+                                    A 64 GB metal USB drive with Yahboom's system for the Jetson Nano, which starts from it. I
+                                    only use it once during the setup: as the system drive it proved unreliable (sometimes not
+                                    found at start, and mine ended up returning corrupted data), so the Jetson now runs from a
+                                    microSD card.
                                 </p>
                             </div>
                         </div>
@@ -218,15 +223,11 @@ title: "Mantis - Hardware"
                         <div class="hardware-card">
                             <img loading="lazy" src="assets/hardware/usb_camera.png" alt="USB Camera" class="component-image h-32 rounded-lg flex-shrink-0 mb-4 md:mb-0">
                             <div>
-                                <h4 class="section-subtitle">USB Camera</h4>
+                                <h4 class="section-subtitle">USB Camera (replaced)</h4>
                                 <p class="standard-text">
-                                    A 0.3 MP USB camera with a support for attaching it to the top of the robotic arm. Used for
-                                    voice interaction, so that the reasoning network can "watch" through the camera if that is
-                                    required to answer user's questions. In theory, you don't need this camera, the IMX219 MIPI
-                                    Camera from the RDK X3 Robot can be used for this purpose. However, I used it because it was
-                                    already included with the robotic arm and because it is convenient (the camera is directly
-                                    connected to the Jetson Nano, where the images are needed, and in this way there are no
-                                    problems with many component competing for the same resource).
+                                    A 0.3 MP USB camera with a support for attaching it to the top of the robotic arm. I
+                                    replaced it with a 16 MP autofocus camera (see
+                                    <a href="#single-components" class="standard-link">Separately Acquired Components</a>).
                                 </p>
                             </div>
                         </div>
@@ -315,16 +316,28 @@ title: "Mantis - Hardware"
                         <div class="hardware-card">
                             <img loading="lazy" src="assets/hardware/coral_tpu.png" alt="Coral USB Accelerator" class="component-image h-32 rounded-lg flex-shrink-0 mb-4 md:mb-0">
                             <div>
-                                <h4 class="section-subtitle">Coral USB Accelerator (Google)</h4>
+                                <h4 class="section-subtitle">Coral USB Accelerator (Google, currently unused)</h4>
                                 <p class="standard-text">
-                                    It is an Edge TPU, a USB device that a computer can delegate specific computations to. In
-                                    the current setup it is used to run the YOLO models locally (for object recognition and the
-                                    autonomous vision agent). From my tests it speeds up the processing of a single camera frame
-                                    by almost 10 times.
+                                    It is an Edge TPU, a USB device that a computer can delegate specific computations to. It
+                                    used to run the YOLO11 models for object recognition, about 10 times faster than the RDK X3's
+                                    processor alone.
                                 </p>
-                                <p class="standard-text"><strong>Note:</strong> I bought the Coral USB Accelerator
-                                    before adding the robotic arm (with the attached Jetson Nano). I didn't do any test, but it
-                                    is possible the Jetson Nano could entirely replace the Coral USB Accelerator.
+                                <p class="standard-text"><strong>Note:</strong> it is not needed anymore: the object
+                                    detection now runs on the RDK X3's own neural accelerator (BPU), which is much faster still
+                                    (about 0.2 seconds per image instead of about 1.7), so the robot can follow a target
+                                    continuously. The code still supports the Coral models, and since I have it, I may use it
+                                    again in the future.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="hardware-card">
+                            <div>
+                                <h4 class="section-subtitle">Battery for the RDK X3 (Zeee)</h4>
+                                <p class="standard-text">
+                                    A LiPo battery (2S, 7.4 V, 8000 mAh, 100C, hard case, T plug) that replaced the original
+                                    18650 pack. It powers the ROS Expansion Board and everything connected to it, and lasts
+                                    longer than the original. The RDK X3 measures its voltage, shown on the OLED screen and on
+                                    the touch panel. It is charged with the same charger as the Jetson's battery (below).
                                 </p>
                             </div>
                         </div>
@@ -348,7 +361,9 @@ title: "Mantis - Hardware"
                                     and Jetson Nano can't monitor the battery level, and lithium batteries can be damaged if
                                     discharged too much. So you may want to monitor the battery level manually or buy a
                                     component that can do it for you. Since the battery I chose lasts longer than the main
-                                    battery, I use that as recharge reminder.
+                                    battery, I use that as recharge reminder. I plan to add a small voltage and current sensor
+                                    (an INA219 board) between the battery and the expansion board, so the Jetson can read its
+                                    own battery.
                                 </p>
                             </div>
                         </div>
@@ -358,9 +373,9 @@ title: "Mantis - Hardware"
                                 <h4 class="section-subtitle">ReSpeaker Mic Array v2.0 (Seeed Studio)</h4>
                                 <p class="standard-text">
                                     A microphone array with sound filtering capabilities and Direction of Arrival (DoA)
-                                    computation. Currently, it is connected to the Jetson Nano and for voice interaction (it can
-                                    distinguish between ambient sounds and voices). To use the Sound Agent (the mode in which
-                                    the robot follows any sound it hears), the microphone must be connected to the main board.
+                                    computation, which also works as the robot's sound card: the speakers are plugged into it. It
+                                    is connected to the RDK X3, which uses it for the two-way audio of the phone and VR apps,
+                                    and passes it over the cable to the Jetson for the voice interaction.
                                 </p>
                             </div>
                         </div>
@@ -373,6 +388,62 @@ title: "Mantis - Hardware"
                                     audio jack connection. Aside from that requirement, almost any device small enough to fit on
                                     the robot can be used. I had two unused speakers, so I removed their casing and attached
                                     them to the robot.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="hardware-card">
+                            <div>
+                                <h4 class="section-subtitle">Arm Camera (InnoMaker U20-16MP-AF)</h4>
+                                <p class="standard-text">
+                                    A 16 MP USB camera with autofocus (Sony IMX298 sensor), on top of the robotic arm, held by
+                                    the support of the original arm camera. It is connected to the Jetson, which opens it only
+                                    when its images are needed (a voice request, or the apps watching it) and closes it after
+                                    30 seconds of rest. The voice interaction uses it to "look" when a question or a command
+                                    needs it, and the apps can show it.
+                                </p>
+                                <p class="standard-text"><strong>Note:</strong> I replaced the original 0.3 MP camera
+                                    (only 640x480, with a very wide lens) because a new feature I am working on needs to read
+                                    small details on objects lying on a table, from the arm's height.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="hardware-card">
+                            <div>
+                                <h4 class="section-subtitle">Touch Screen (5 inch, 720x1280)</h4>
+                                <p class="standard-text">
+                                    A 5 inch IPS touch screen, with HDMI for the picture and a USB-C cable for the touch and the
+                                    power, connected to the Jetson. It shows the touch panel: the state of the robot and of
+                                    both computers, a few toggles and a STOP button, without needing a PC, a controller or a
+                                    phone. The specifications match Waveshare's "5inch 720x1280 LCD". It is natively portrait;
+                                    the panel app rotates its drawing to use it in landscape.
+                                </p>
+                                <p class="standard-text"><strong>Note:</strong> it has no case or mounting holes; a holder
+                                    for it is still to be designed.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="hardware-card">
+                            <div>
+                                <h4 class="section-subtitle">Headlight (COB LED strip and MOSFET module)</h4>
+                                <p class="standard-text">
+                                    A short COB LED strip next to the front camera, powered with 5 V by the ROS Expansion Board,
+                                    and a MOSFET switch module that turns it on and off from one pin of the RDK X3. It lights up
+                                    the scene for the camera; in autonomous mode it turns on by itself when the image is
+                                    dark.
+                                </p>
+                                <p class="standard-text"><strong>Note:</strong> the RDK X3's hardware dimming (PWM) runs
+                                    too fast for this kind of MOSFET module, which then leaves the strip dark, so the headlight
+                                    is simply on or off.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="hardware-card">
+                            <div>
+                                <h4 class="section-subtitle">microSD Card for the Jetson (128 GB)</h4>
+                                <p class="standard-text">
+                                    The Jetson's system drive (mine is a Lexar 128 GB), in the slot of the carrier board, instead
+                                    of the USB drive of the kit. You also need a good card reader for the PC: a cheap one I
+                                    tried returned wrong data without any error.
                                 </p>
                             </div>
                         </div>
@@ -405,11 +476,16 @@ title: "Mantis - Hardware"
                                         because, in the current configuration, adding or removing connections to the pins is
                                         Very inconvenient. Even just counting the pins to connect the cables to the correct pins
                                         is not an easy task.</li>
-                                    <li>Since I had various LEDs and switches, I connected them to the 40-pi interface of the
-                                        RDK X3 Development Board, so that some important functions of the robot can be used even
-                                        without controller or pc connection. For example, if you want to use the autonomous
-                                        Vision Agent mode (automatically search for a target and move toward it), a controller
-                                        should not be needed, it is autonomous after all!</li>
+                                    <li>Since I had various LEDs and switches, I connected two push buttons and a red-green LED
+                                        to the 40-pin interface of the RDK X3 Development Board, so that some important functions
+                                        of the robot can be used even without controller or pc connection: switching mode,
+                                        switching between Wi-Fi and hotspot, the connection for the apps, and shutting the whole
+                                        robot down safely. For example, if you want to use the autonomous Vision Agent mode
+                                        (automatically search for a target and move toward it), a controller should not be
+                                        needed, it is autonomous after all! The pins are listed in the
+                                        <a href="setup.html#wiring" class="standard-link">Setup</a> guide.</li>
+                                    <li>A short network cable between the RDK X3 and the Jetson: the two computers talk over
+                                        it.</li>
                                     <li>For fixing all the components to the chassis you would need extra screws, pillars, and
                                         other supporting pieces.</li>
                                 </ul>
