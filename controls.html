@@ -16,6 +16,7 @@ title: "Mantis - Controls"
                     <li><a href="#agent-vision" class="side-nav-link">Agent (vision)</a></li>
                     <li><a href="#agent-sound" class="side-nav-link">Agent (sound)</a></li>
                     <li><a href="#vr-control" class="side-nav-link">VR control mode</a></li>
+                    <li><a href="#body-buttons" class="side-nav-link">Buttons on the robot</a></li>
                 </ul>
             </nav>
         </aside>
@@ -31,6 +32,25 @@ title: "Mantis - Controls"
                     </strong> the same joysticks control the movements of the robotic arm. The <strong>General controls
                     </strong> keys are always active, regardless of the current mode.
                 </p>
+                <div class="callout max-w-4xl">
+                    <span class="callout-label">Being updated</span>
+                    <p class="standard-text">
+                        The controls were reorganised in December 2026, and some of the pictures below are not updated
+                        yet. The differences:
+                    </p>
+                    <ul class="first-level">
+                        <li>Holding the X button (the lower one of the four on the right) is push-to-talk for the
+                            <a href="capabilities.html#voice-interaction" class="standard-link">voice interaction</a>, in
+                            every mode.</li>
+                        <li>In autonomous mode (vision), the default model is now YOLOv8s on the robot's neural
+                            accelerator, not the YOLO11 models listed in the picture.</li>
+                        <li>With the VR controllers, the arm has no forward kinematics sub-mode (select switches between
+                            wheels and inverse kinematics), and in autonomous mode right stick flicks change the target
+                            (left / right) and the model (up / down). The Quest's Y button is used by the app itself, so
+                            the VR controllers have no light effects and no "vertical" arm memory slot.</li>
+                        <li>The sound agent mode is disabled for now.</li>
+                    </ul>
+                </div>
 
                 <section id="general-controls" class="standard-section">
                     <h3 class="section-title text-center">General controls (all modes)</h3>
@@ -63,7 +83,7 @@ title: "Mantis - Controls"
                 <hr class="standard-hr">
 
                 <section id="agent-sound" class="standard-section">
-                    <h3 class="section-title text-center">Autonomous mode (sound agent)</h3>
+                    <h3 class="section-title text-center">Autonomous mode (sound agent, currently disabled)</h3>
                     <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide6.PNG" alt="Autonomous mode (sound agent)" class="w-full h-auto object-contain mt-8">
                 </section>
                 <hr class="standard-hr">
@@ -71,6 +91,28 @@ title: "Mantis - Controls"
                 <section id="vr-control" class="standard-section">
                     <h3 class="section-title text-center">VR control mode</h3>
                     <img loading="lazy" src="assets/controls/vr_controller_map_en.png" alt="VR control mode" class="w-full h-auto object-contain mt-8">
+                </section>
+                <hr class="standard-hr">
+
+                <section id="body-buttons" class="standard-section">
+                    <h3 class="section-title text-center">Buttons on the robot</h3>
+                    <div class="table-wrap max-w-4xl mx-auto">
+                        <table class="spec-table">
+                            <thead>
+                            <tr><th>Button</th><th>Short press</th><th>Long press (until the beep)</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr><td>Blue</td><td>switch between Wi-Fi and hotspot</td><td>connection for the phone and VR apps (ROS2) on / off</td></tr>
+                            <tr><td>Red</td><td>next mode</td><td>RDK X3 desktop on / off</td></tr>
+                            <tr><td>Both, 5 seconds</td><td colspan="2">shut the whole robot down (both computers)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="standard-text max-w-4xl mx-auto">
+                        The LED turns orange while a button is held, and green with a beep once the press is long enough
+                        to count as a long press. The <a href="capabilities.html#touch-panel" class="standard-link">touch panel</a>
+                        has its own buttons on the screen.
+                    </p>
                 </section>
 
             </div>

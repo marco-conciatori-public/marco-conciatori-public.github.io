@@ -21,6 +21,9 @@ title: "Mantis - Capabilities"
                     <li><a href="#obstacle-avoidance" class="side-nav-link">Obstacle Avoidance</a></li>
                     <li><a href="#vr-connection" class="side-nav-link">VR Connection</a></li>
                     <li><a href="#mobile-app" class="side-nav-link">Smartphone App</a></li>
+                    <li><a href="#touch-panel" class="side-nav-link">Touch Panel</a></li>
+                    <li><a href="#headlight" class="side-nav-link">Headlight</a></li>
+                    <li><a href="#body-buttons" class="side-nav-link">Body Buttons &amp; Shutdown</a></li>
                 </ul>
             </nav>
         </aside>
@@ -100,16 +103,17 @@ title: "Mantis - Capabilities"
                                     gripper (up-down, left-right, forward-backward), and an algorithm calculates the motor
                                     movements necessary to reach that position. It is more intuitive to use, and requires
                                     fewer buttons (10 instead of 12). That is because the 4 controls for motors 1 to 4 are
-                                    substituted with controls for the 3 axes of a 3D position in space. Currently, this
-                                    mode is noticeably slow because the main computer can't complete the computations fast
-                                    enough. It uses the
-                                    <a href="https://ikpy.readthedocs.io/en/latest/ikpy.html" class="standard-link">IKPy library</a>
-                                    to calculate inverse kinematics.
+                                    substituted with controls for the 3 axes of a 3D position in space. The first version
+                                    used a generic solver (the
+                                    <a href="https://ikpy.readthedocs.io/en/latest/ikpy.html" class="standard-link">IKPy library</a>),
+                                    which was noticeably slow on the robot's computer. Now the robot uses exact formulas
+                                    written for this specific arm, which take no noticeable time, and the joystick sets the
+                                    speed of the gripper, which all the motors follow together (resolved-rate control).</li>
                                 <li><strong>Memorized positions:</strong> the arm can move between memorized positions.
-                                    There are 4 buttons on the controller that can be used to memorize and recall
-                                    positions (they are set with predefined, useful positions that can be overwritten).
-                                    A long press (2 seconds) memorizes the current position, while a click makes the arm
-                                    reach the memorized position.</li>
+                                    There are 3 buttons on the controller that can be used to memorize and recall
+                                    positions (they start with predefined, useful positions: folded, forward and vertical,
+                                    which can be overwritten). A long press memorizes the current position, while a click
+                                    makes the arm reach the memorized position.</li>
                             </ul>
                             <p class="standard-text">
                                 Finally, it is possible to unlock the arm motors with the
@@ -177,16 +181,17 @@ title: "Mantis - Capabilities"
                                 customize it to your needs.
                             </p>
                             <p class="standard-text">
-                                On the robot are present four YOLO models (the latest at the time of the development): v11 large
-                                for TPU, v11 medium for TPU, v11 small for TPU, v11 small standard. YOLO on the main computer is
-                                very slow (about 30 seconds to examine a single image, but it depends on the model dimension).
-                                That is why, if it is present, the robot will automatically run the models on the Coral TPU, which
-                                is about 10 times faster. It, however, needs the model to be converted to a specific format,
-                                that is why three of them are "for TPU". The "standard" model is used automatically if no TPU is
-                                found at runtime.
-                                Depending on the trade-offs you want to make, you can choose the smaller and faster models, or
-                                the larger and more accurate ones. You can also easily add your own models, as long as they
-                                are in the correct format.
+                                The model runs on the robot itself, on the RDK X3's own neural accelerator (BPU): a YOLOv8s
+                                model, converted with the board maker's toolchain, examines a camera image in about 0.2
+                                seconds. It went a long way to get here: YOLO on the main processor alone took over 20
+                                seconds per image, and the Coral USB Accelerator (with YOLO11 models converted for it) about
+                                1.7 seconds. At 0.2 seconds the robot no longer has to stop to look: it can follow a target
+                                while moving (see the next section).
+                            </p>
+                            <p class="standard-text">
+                                The older models are still on the robot and can be selected at runtime: YOLO11 small,
+                                medium and large for the Coral accelerator, and a standard YOLO11 small for the main
+                                processor. You can also add your own models, as long as they are in one of these formats.
                             </p>
                         </div>
                         <div class="md:col-span-5">
@@ -218,9 +223,18 @@ title: "Mantis - Capabilities"
                             <p class="standard-text">
                                 Mantis can autonomously navigate its environment using computer vision (the YOLO models
                                 described before). In this mode, the robot uses the camera to search for a specific target (must
-                                be chosen among the 80 categories supported by YOLO), and then moves toward it. The search at
-                                the moment is a simple rotation in place, but it can be improved in the future to be more
-                                sophisticated.
+                                be chosen among the 80 categories supported by YOLO), and then moves toward it. The search is a
+                                rotation in place, toward the side where the target was last seen.
+                            </p>
+                            <p class="standard-text">
+                                With the model on the neural accelerator the robot tracks the target continuously: it keeps
+                                moving while it looks, with a new steering command for every image (4 to 5 per second). The
+                                further the target is from the centre of the image, the more it turns and the slower it
+                                advances. When the target is centred and close, the robot stops, plays a short jingle and
+                                goes back to user-controlled mode. When the image is dark, the
+                                <a href="#headlight" class="standard-link">headlight</a> turns on by itself.
+                                With the slower models (Coral or main processor) it falls back to the old way: stop, look,
+                                then move.
                             </p>
                             <p class="standard-text"><strong>Note 1:</strong> if a 2-color led is properly
                                 connected to the GPIO pins, it will stay red while the robot is "thinking" (examining a
@@ -228,7 +242,7 @@ title: "Mantis - Capabilities"
                             </p>
                             <p class="standard-text"><strong>Note 2:</strong> if the lidar is connected,
                                 the robot measures the distance to the target and stops when it is close enough (about
-                                20 cm), and emits a beep. If the lidar is not connected, it will keep going until it
+                                40 cm). If the lidar is not connected, it will keep going until it
                                 collides with the target, or the target is not recognised anymore (it often happens
                                 because it can't fit in the camera images at close distances).
                             </p>
@@ -283,6 +297,10 @@ title: "Mantis - Capabilities"
                                 In this mode, the robot autonomously goes toward the nearest sound source. It uses the
                                 ReSpeaker Mic Array v2.0 to detect the sound direction, and then moves toward it.
                             </p>
+                            <p class="standard-text"><strong>Currently disabled:</strong> this mode is switched off in
+                                the code for now. I plan to bring it back, reacting only to voices, so that it stops following
+                                its own motors (see the note below).
+                            </p>
                             <p class="standard-text"><strong>Note:</strong> sounds need to be continuous and loud
                                 enough to surpass the noise generated by the robot itself. Otherwise, the robot will start
                                 following its own motors, making it just spin in place.
@@ -315,35 +333,39 @@ title: "Mantis - Capabilities"
                     <div class="grid md:grid-cols-12 gap-8 items-center">
                         <div class="md:col-span-8">
                             <p class="standard-text">
-                                Mantis can interact with the user via spoken commands. It understands natural language
-                                (many languages are supported) and can:
+                                Mantis can interact with the user via spoken commands. It works like a walkie-talkie: hold a
+                                button while you speak, release it when you are done (the X button of the PS2 controller, or
+                                the A button in the phone and VR apps, which use the phone's or the headset's own
+                                microphone). It understands natural language (many languages are supported) and can:
                             </p>
                             <ul class="first-level">
-                                <li>respond through the speakers (often it responds in English unless
-                                    explicitly asked to do it in a different language).</li>
+                                <li>respond out loud (often it responds in English unless explicitly asked to do it in a
+                                    different language), through the robot's speakers, or through the app if the question
+                                    came from the app.</li>
                                 <li>execute various robot functions. E.g. move the robot (you can specify direction, velocity
-                                    and duration), move the arm (it uses inverse kinematics to accept intuitive commands),
-                                    use the arm's camera, sound the buzzer, increase/decrease max speed...</li>
-                                <li>access the robotic arm's camera to add visual information to the conversation.</li>
+                                    and duration), move the arm and the gripper (with intuitive commands like "a bit higher"),
+                                    change mode and target, sound the buzzer, increase/decrease max speed...</li>
+                                <li>look through the robotic arm's camera when a question or a command needs it, and check
+                                    the result of its own actions: for a command like "move toward the bottle", it looks,
+                                    moves, then looks again, a few times if needed.</li>
                             </ul>
                             <p class="standard-text">
-                                It uses the ReSpeaker Mic Array v2.0 to recognize voices and filter out other sounds. The voice
-                                interaction is powered by Google's
-                                <a href="https://ai.google.dev/gemini-api/docs" class="standard-link">Gemini API</a>.
+                                The voice is recorded with the ReSpeaker Mic Array v2.0 on the RDK X3, and sent over the cable
+                                to the Jetson, which runs the voice interaction. It is powered by Google's
+                                <a href="https://ai.google.dev/gemini-api/docs" class="standard-link">Gemini API</a>: one model
+                                understands the request and decides what to do, another turns the answer into speech.
                                 Each time the robot is powered on, it is a new session, but within the session it has memory of
                                 the conversation, so you can ask follow-up questions, and it will remember what you said before.
                             </p>
                             <p class="standard-text">
-                                <strong>Note 1:</strong> in my experience, you need to speak quite loudly for this mode to work well.
-                            </p>
-                            <p class="standard-text">
-                                <strong>Note 2:</strong> this capability requires internet connection, since the models are not
+                                <strong>Note 1:</strong> this capability requires internet connection, since the models are not
                                 hosted locally on the robot.
                             </p>
                             <p class="standard-text">
-                                <strong>Note 3:</strong> you will need to create an account and put your API key on the robot
+                                <strong>Note 2:</strong> you will need to create an account and put your API key on the robot
                                 to use this feature. With the free tier, you have a limited number of requests per minute and
-                                per day, but it is still usable.
+                                per day (about 20 a day per model), so it is usable for light use. When a limit is reached,
+                                the robot says so with a pre-recorded message, and tells you again when it is available.
                             </p>
                         </div>
                         <div class="md:col-span-4">
@@ -404,10 +426,9 @@ title: "Mantis - Capabilities"
                                 <br>Irrespective of any obstacles, rotation is always allowed.
                             </p>
                             <p class="standard-text"><strong>Note:</strong> The lidar is partially occluded
-                                by the robot's own components, so it can only detect obstacles in front of it, and to
-                                the sides, but not behind it. For now, when active, it will always block the robot from
-                                moving backward, but I plan to change it and always allow the robot to move backward
-                                instead.
+                                by the robot's own components behind it. It has a clear view in front and to the sides;
+                                behind, it ignores the readings that hit the robot's own parts, so it can still stop the
+                                robot before it backs into an obstacle.
                             </p>
                         </div>
                         <div class="md:col-span-5">
@@ -450,13 +471,15 @@ title: "Mantis - Capabilities"
                         <div class="md:col-span-7">
                             <p class="standard-text">
                                 Mantis can be controlled using a VR headset. The connection is made through a custom app that
-                                lets you see through the robot's camera in AR and control it with the VR controllers: you can
-                                drive the robot around and operate the 6 DoF robotic arm. You can also switch the view from
+                                lets you see through the robot's cameras (front and arm) in AR and control it with the VR
+                                controllers: you can drive the robot around and operate the 6 DoF robotic arm (with inverse
+                                kinematics only: the VR controllers have too few buttons for motor-by-motor control). You can also switch the view from
                                 the camera feed to a lidar feed: a sonar-like, top-down 2D map of the surroundings
                                 , where points mark the lidar detections and concentric
                                 rings help gauge distance. The app also supports two-way audio,
                                 so you can hear what the robot hears through its microphone and talk to people near it through
-                                its speakers. Communication is handled through ROS2 (Robot Operating System 2) over Wi-Fi, the
+                                its speakers, and you can give <a href="#voice-interaction" class="standard-link">voice commands</a>
+                                through the headset's microphone, hearing the answer in the headset. Communication is handled through ROS2 (Robot Operating System 2) over Wi-Fi, the
                                 robot's own hotspot if no Wi-Fi is available, or even over the Internet from any network
                                 (through a <a href="https://tailscale.com/" class="standard-link">Tailscale</a> VPN, with no port forwarding needed). The app is built with Unity and is
                                 available on GitHub (the already built apk).
@@ -507,7 +530,9 @@ title: "Mantis - Capabilities"
                         </p>
                         <p class="standard-text">
                             Just like the VR app, it supports two-way audio: you can hear what the robot hears through its
-                            microphone and talk to people near it through its speakers. Communication is handled through
+                            microphone and talk to people near it through its speakers. A separate button sends
+                            <a href="#voice-interaction" class="standard-link">voice commands</a> through the phone's
+                            microphone, and the answer plays on the phone. Communication is handled through
                             ROS2 over Wi-Fi, the robot's own hotspot if no Wi-Fi is available, or even over the Internet
                             from any network (through a <a href="https://tailscale.com/" class="standard-link">Tailscale</a> VPN, with no port forwarding needed).
                         </p>
@@ -529,6 +554,81 @@ title: "Mantis - Capabilities"
                             <h4 class="element-title">Settings menu</h4>
                             <img loading="lazy" src="assets/capabilities/menu_robot_app.png" alt="Mantis smartphone app - settings menu" class="rounded-lg w-full h-auto object-contain">
                         </div>
+                    </div>
+                </section>
+
+                <hr class="standard-hr">
+                <!-- Touch Panel -->
+                <section id="touch-panel" class="standard-section">
+                    <h3 class="section-title">Touch Panel</h3>
+                    <div class="max-w-4xl">
+                        <p class="standard-text">
+                            A small touch screen on the robot shows what it is doing and lets you change things without a
+                            PC, a controller or a phone. It has four pages:
+                        </p>
+                        <ul class="first-level">
+                            <li><strong>Status:</strong> mode, target, speed, battery, the state of the links between the
+                                computers, and for both computers processor, memory, temperature, disk and network.</li>
+                            <li><strong>Controls:</strong> change target, vision model and speed, and switch the lidar,
+                                headlight, hotspot and app connection on and off.</li>
+                            <li><strong>Threads:</strong> every part of the robot's program (camera, controllers, links...),
+                                green, yellow or red, with the time since it last did something and its last error.</li>
+                            <li><strong>System:</strong> the latest lines of the program's log, restart the program, restart
+                                the robot, or shut it down.</li>
+                        </ul>
+                        <p class="standard-text">
+                            A STOP button, always visible, stops the wheels at once. On purpose, the panel cannot drive the
+                            wheels or the arm.
+                        </p>
+                        <p class="standard-text">
+                            The panel runs on the Jetson, and talks to the RDK X3 through two separate channels: one to the
+                            main program, and one to a tiny supervisor program that keeps working even when the main
+                            program has crashed. So even then the panel shows what went wrong, and can restart it.
+                        </p>
+                        <p class="standard-text"><strong>Note:</strong> the screen works and the panel starts at
+                            boot, but the screen does not have a proper holder on the robot yet.
+                        </p>
+                    </div>
+                </section>
+
+                <hr class="standard-hr">
+                <!-- Headlight -->
+                <section id="headlight" class="standard-section">
+                    <h3 class="section-title">Headlight</h3>
+                    <div class="max-w-4xl">
+                        <p class="standard-text">
+                            An LED strip next to the front camera lights up the scene, so the object detection keeps working
+                            in dim rooms. It can be switched on and off with the controller, the apps and the touch panel,
+                            and in autonomous mode it turns on by itself when the camera image is dark.
+                        </p>
+                    </div>
+                </section>
+
+                <hr class="standard-hr">
+                <!-- Body Buttons & Shutdown -->
+                <section id="body-buttons" class="standard-section">
+                    <h3 class="section-title">Body Buttons &amp; Safe Shutdown</h3>
+                    <div class="max-w-4xl">
+                        <p class="standard-text">
+                            Two push buttons on the robot's body give access to the most important functions without any
+                            controller or connection:
+                        </p>
+                        <ul class="first-level">
+                            <li><strong>Blue:</strong> a short press switches between Wi-Fi and the robot's own hotspot; a
+                                long press switches the connection for the apps on or off.</li>
+                            <li><strong>Red:</strong> a short press changes mode (for example to autonomous mode); a long
+                                press switches the RDK X3's desktop on or off (it normally runs without one).</li>
+                        </ul>
+                        <p class="standard-text">
+                            The LED turns orange while a button is pressed; when a press is long enough to count as a long
+                            press, it turns green and the robot beeps.
+                        </p>
+                        <p class="standard-text">
+                            Holding <strong>both</strong> buttons for 5 seconds shuts the whole robot down safely, both
+                            computers: the arm folds, the robot beeps, and both systems shut down before you switch the
+                            batteries off. Cutting the power while a computer is running can damage its memory card, so
+                            this matters more than it seems. It works even if the robot's main program has crashed.
+                        </p>
                     </div>
                 </section>
 
