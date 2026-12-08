@@ -545,6 +545,15 @@ sha256sum yolov8s_640x480_bernoulli2_nv12.bin</code></pre></div>
                     <p class="standard-text">
                         Without a model the robot still works, only the autonomous mode doesn't.
                     </p>
+                    <p class="standard-text">
+                        Optional: the slower YOLO11 models (Coral <code class="code-inline">.tflite</code> and CPU
+                        <code class="code-inline">.pt</code>) are in the same release and go in the same folder:
+                    </p>
+                    <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>cd /root/GIT/yahboom_rdk_x3_robot/sunriseRobot/app_SunriseRobot/models/vision_models
+for f in yolo11s_640_480_edgetpu.tflite yolo11m_640_480_edgetpu.tflite yolo11l_640_480_edgetpu.tflite yolo11s.pt; do
+  wget https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot/releases/latest/download/$f
+done
+sha256sum yolo11*</code></pre></div>
 
                     <h4 class="section-subtitle">5. Hotspot</h4>
                     <p class="standard-text">
