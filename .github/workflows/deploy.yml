@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # daily rebuild: picks up changes to the maps in the robot repo (scripts/build_maps.sh)
+  schedule:
+    - cron: '30 4 * * *'
 
 # Permissions required by the GitHub Pages deployment action.
 permissions:
@@ -46,6 +49,19 @@ jobs:
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5
+
+      # The controller maps and the GPIO wiring live in the robot repo (docs/maps): fetch them and render their
+      # slides to PNG into maps/ (git-ignored here). _robot starts with "_", so Jekyll does not publish it.
+      - name: Checkout the robot repo (maps only)
+        uses: actions/checkout@v4
+        with:
+          repository: marco-conciatori-public/yahboom_rdk_x3_robot
+          ref: claude
+          path: _robot
+          sparse-checkout: sunriseRobot/app_SunriseRobot/docs/maps
+
+      - name: Build the maps
+        run: bash scripts/build_maps.sh
 
       - name: Build with Jekyll
         run: bundle exec jekyll build

@@ -14,7 +14,6 @@ title: "Mantis - Controls"
                     <li><a href="#user-arm-fk" class="side-nav-link">User mode (arm - fk)</a></li>
                     <li><a href="#user-arm-ik" class="side-nav-link">User mode (arm - ik)</a></li>
                     <li><a href="#agent-vision" class="side-nav-link">Agent (vision)</a></li>
-                    <li><a href="#agent-sound" class="side-nav-link">Agent (sound)</a></li>
                     <li><a href="#vr-control" class="side-nav-link">VR control mode</a></li>
                     <li><a href="#body-buttons" class="side-nav-link">Buttons on the robot</a></li>
                 </ul>
@@ -32,65 +31,48 @@ title: "Mantis - Controls"
                     </strong> the same joysticks control the movements of the robotic arm. The <strong>General controls
                     </strong> keys are always active, regardless of the current mode.
                 </p>
-                <div class="callout max-w-4xl">
-                    <span class="callout-label">Being updated</span>
-                    <p class="standard-text">
-                        The controls were reorganised in December 2026, and some of the pictures below are not updated
-                        yet. The differences:
-                    </p>
-                    <ul class="first-level">
-                        <li>Holding the X button (the lower one of the four on the right) is push-to-talk for the
-                            <a href="capabilities.html#voice-interaction" class="standard-link">voice interaction</a>, in
-                            every mode.</li>
-                        <li>In autonomous mode (vision), the default model is now YOLOv8s on the robot's neural
-                            accelerator, not the YOLO11 models listed in the picture.</li>
-                        <li>With the VR controllers, the arm has no forward kinematics sub-mode (select switches between
-                            wheels and inverse kinematics), and in autonomous mode right stick flicks change the target
-                            (left / right) and the model (up / down). The Quest's Y button is used by the app itself, so
-                            the VR controllers have no light effects and no "vertical" arm memory slot.</li>
-                        <li>The sound agent mode is disabled for now.</li>
-                    </ul>
-                </div>
+                <p class="standard-text max-w-4xl">
+                    Every picture below is also an interactive page, in English and Italian:
+                    <a href="maps/ps2_controller_map.html" class="standard-link">PS2 controller</a>,
+                    <a href="maps/vr_controller_map.html" class="standard-link">VR controllers</a>,
+                    <a href="maps/robot_buttons_map.html" class="standard-link">buttons on the robot</a>.
+                    The sound agent mode is disabled for now.
+                </p>
 
                 <section id="general-controls" class="standard-section">
                     <h3 class="section-title text-center">General controls (all modes)</h3>
-                    <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide1.PNG" alt="User controlled mode (wheels)" class="w-full h-auto object-contain">
+                    <img loading="lazy" src="maps/rendered/ps2_controller_map_general_en.png" alt="PS2 controller, buttons active in every mode: L2/R2 speed, SELECT short press for the next sub-mode and long press for the next mode, A push-to-talk" class="w-full h-auto object-contain">
                 </section>
                 <hr class="standard-hr">
 
                 <section id="user-wheels" class="standard-section">
                     <h3 class="section-title text-center">User controlled mode (wheels)</h3>
-                    <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide2.PNG" alt="User controlled mode (wheels)" class="w-full h-auto object-contain">
+                    <img loading="lazy" src="maps/rendered/ps2_controller_map_wheels_en.png" alt="PS2 controller in wheels mode: left stick and arrows move and strafe, right stick rotates, L1 hotspot, R1 ROS2 connection, Y light patterns, B headlight, X lidar collision avoidance" class="w-full h-auto object-contain">
                 </section>
                 <hr class="standard-hr">
 
                 <section id="user-arm-fk" class="standard-section">
                     <h3 class="section-title text-center">User controlled mode (arm - forward kinematics)</h3>
-                    <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide3.PNG" alt="User controlled mode (arm - forward kinematics)" class="w-full h-auto object-contain">
+                    <img loading="lazy" src="maps/rendered/ps2_controller_map_arm-fk_en.png" alt="PS2 controller in arm forward kinematics mode: sticks and arrows move arm motors 1 to 5, L1/R1 open and close the gripper, START locks or unlocks the arm, Y/B/X recall or save arm positions" class="w-full h-auto object-contain">
                 </section>
                 <hr class="standard-hr">
 
                 <section id="user-arm-ik" class="standard-section">
                     <h3 class="section-title text-center">User controlled mode (arm - inverse kinematics)</h3>
-                    <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide4.PNG" alt="User controlled mode (arm - inverse kinematics)" class="w-full h-auto object-contain">
+                    <img loading="lazy" src="maps/rendered/ps2_controller_map_arm-ik_en.png" alt="PS2 controller in arm inverse kinematics mode: left stick moves the gripper along X and Y, right stick along Z and rotates it, L1/R1 open and close the gripper, START locks or unlocks the arm, Y/B/X recall or save arm positions" class="w-full h-auto object-contain">
                 </section>
                 <hr class="standard-hr">
 
                 <section id="agent-vision" class="standard-section">
                     <h3 class="section-title text-center">Autonomous mode (vision agent)</h3>
-                    <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide5.PNG" alt="Autonomous mode (vision agent)" class="w-full h-auto object-contain mt-8">
-                </section>
-                <hr class="standard-hr">
-
-                <section id="agent-sound" class="standard-section">
-                    <h3 class="section-title text-center">Autonomous mode (sound agent, currently disabled)</h3>
-                    <img loading="lazy" src="assets/controls/ps2_controller_key_map_en/Slide6.PNG" alt="Autonomous mode (sound agent)" class="w-full h-auto object-contain mt-8">
+                    <img loading="lazy" src="maps/rendered/ps2_controller_map_vision_en.png" alt="PS2 controller in autonomous vision mode: arrows left/right change the target, up/down the vision model, Y light patterns" class="w-full h-auto object-contain mt-8">
                 </section>
                 <hr class="standard-hr">
 
                 <section id="vr-control" class="standard-section">
                     <h3 class="section-title text-center">VR control mode</h3>
-                    <img loading="lazy" src="assets/controls/vr_controller_map_en.png" alt="VR control mode" class="w-full h-auto object-contain mt-8">
+                    <img loading="lazy" src="maps/rendered/vr_controller_map_quest-to-ps2_en.png" alt="Which Quest controller input acts as which PS2 button: A, B, X, the sticks and their clicks, grips as L2/R2, triggers as L1/R1; the arrows and Y have no Quest counterpart" class="w-full h-auto object-contain mt-8">
+                    <img loading="lazy" src="maps/rendered/vr_controller_map_differences_en.png" alt="Where the VR controllers differ from the PS2 controller: no arm forward kinematics, right stick flicks in vision mode, no lidar, hotspot or ROS2 toggles, push-to-talk uses the app microphone, Y does nothing" class="w-full h-auto object-contain mt-8">
                 </section>
                 <hr class="standard-hr">
 

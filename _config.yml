@@ -33,3 +33,4 @@ exclude:
   - _tailwind
   - .sass-cache
   - .jekyll-cache
+  - scripts
