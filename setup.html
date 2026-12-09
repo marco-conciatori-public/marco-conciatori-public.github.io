@@ -375,6 +375,14 @@ gunzip -c /PATH/TO/robot_backup_DATE.img.gz | sudo dd of=/dev/sdX bs=4M status=p
                         <li>Open a terminal and connect to your Wi-Fi (or use the network icon of the desktop):
                             <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>nmcli device wifi list
 nmcli device wifi connect "WIFI_NAME" password "WIFI_PASSWORD"</code></pre></div></li>
+                        <li>Switch off Wi-Fi power saving. The image has it on, and the RDK X3's Wi-Fi chip handles it
+                            badly: the robot answers slowly from the network, and at times not at all (SSH times out),
+                            even though its own connections keep working.
+                            <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code><span class="c"># the file name must come after default-wifi-powersave-on.conf in alphabetical order, or that file wins</span>
+printf '[connection]\nwifi.powersave = 2\n' &gt; /etc/NetworkManager/conf.d/wifi-powersave-off.conf
+<span class="c"># reconnect to apply it, then check: it should say "Power save: off"</span>
+nmcli connection up "WIFI_NAME"
+iw dev wlan0 get power_save</code></pre></div></li>
                         <li>Check that the system partition fills the whole card (the image enlarges it on its own at
                             the first start): the "Size" column should be close to the card size.
                             <div class="cmd"><span class="cmd-where">RDK X3</span><pre class="code-block"><code>df -h /</code></pre></div></li>
