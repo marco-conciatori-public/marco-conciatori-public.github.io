@@ -186,6 +186,22 @@ title: "Mantis - Setup"
                         </table>
                     </div>
 
+                    <p class="standard-text mt-6">
+                        The same connections drawn as one diagram. In the
+                        <a href="maps/robot_wiring.html" class="standard-link">interactive wiring diagram</a> you can
+                        click a part to go inside it (down to the connectors of each board) and switch kinds of wiring
+                        on and off (power, USB, I2C...). It needs a computer screen, and it is in English only.
+                    </p>
+                    <figure class="mt-4">
+                        <a href="maps/robot_wiring.html#view=rdk_side"><img loading="lazy" src="maps/rendered/robot_wiring_rdk_side.png" alt="Wiring diagram of the robot's base: the 2S battery feeds the motor driver board, which drives the wheel motors and the arm and powers the RDK X3, the USB hub board and the headlight; the lidar, the Coral stick, the PS2 receiver and the ReSpeaker are on USB; the camera on the RDK X3's camera connector; the cooling HAT, OLED, buttons, LED and headlight on its 40-pin header" class="rounded-lg w-full h-auto"></a>
+                        <figcaption class="standard-text mt-2">The RDK X3 side, in the robot's base.</figcaption>
+                    </figure>
+                    <figure class="mt-6">
+                        <a href="maps/robot_wiring.html#view=jetson_side"><img loading="lazy" src="maps/rendered/robot_wiring_jetson_side.png" alt="Wiring diagram of the Jetson side: the 3S battery feeds the arm expansion board, which powers the Jetson Nano through the 40-pin ribbon and talks to it over I2C; the arm camera and the touch screen are on the Jetson's USB, the screen also on HDMI; Ethernet to the RDK X3 and Wi-Fi to the router" class="rounded-lg w-full h-auto"></a>
+                        <figcaption class="standard-text mt-2">The Jetson side. Click either picture to open it in
+                            the interactive diagram.</figcaption>
+                    </figure>
+
                     <h4 class="section-subtitle">40-pin header of the RDK X3</h4>
                     <p class="standard-text">
                         Pin numbers are the physical positions on the header (the "BOARD" numbering), not the GPIO
