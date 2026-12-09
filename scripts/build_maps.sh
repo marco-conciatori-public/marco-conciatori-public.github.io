@@ -26,6 +26,6 @@ PYTHON="$(command -v python3 || command -v python)"
 
 rm -rf "$SITE/maps"
 mkdir -p "$SITE/maps"
-cp "$SOURCE"/*.html "$SOURCE/maps.js" "$SOURCE/maps.css" "$SITE/maps/"
+cp "$SOURCE"/*.html "$SOURCE"/*.js "$SOURCE"/*.css "$SITE/maps/"
 cp -r "$SOURCE/images" "$SOURCE/fonts" "$SOURCE/rendered" "$SITE/maps/"
 echo "maps copied from $SOURCE to $SITE/maps"
