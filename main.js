@@ -189,6 +189,26 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     }
 
+    // Fits iframes marked data-autoheight to their page, which posts {frameHeight} whenever its height changes
+    // (the robot repo's maps/robot_wiring.html?embed does), so the frame never needs its own scroll bar.
+    function setupAutoHeightFrames() {
+        const frames = document.querySelectorAll('iframe[data-autoheight]');
+        if (frames.length === 0) {
+            return;
+        }
+        window.addEventListener('message', (event) => {
+            const height = event.data && event.data.frameHeight;
+            if (event.origin !== window.location.origin || typeof height !== 'number' || height <= 0) {
+                return;
+            }
+            frames.forEach(frame => {
+                if (frame.contentWindow === event.source) {
+                    frame.style.height = `${height}px`;
+                }
+            });
+        });
+    }
+
     // The navbar and footer are now included at build time by Jekyll, so they
     // are already in the DOM when this runs. Run the page setup directly.
     highlightActiveNavLink();
@@ -199,6 +219,7 @@ document.addEventListener('DOMContentLoaded', function() {
     setupMobileToc();
     setupImageZoom();
     setupBackToTop();
+    setupAutoHeightFrames();
 });
 
 // Get the modal and its content
