@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Local preview of the site, every step in one: regenerates maps/ from the robot repo (build_maps.sh), installs
 # the npm and Ruby dependencies when they are missing, builds the Tailwind CSS and rebuilds it on every save, and
-# serves the site with Jekyll (in WSL, where Ruby lives) at http://localhost:4000/. Ctrl+C stops it all.
+# serves the site with Jekyll (in WSL, where Ruby lives) at http://localhost:4000/. Ctrl+C, or WebStorm's Stop
+# button, stops it all.
 #
 # Run it from Git Bash, no arguments: in WebStorm, the "Preview site" run configuration; from PowerShell,
 # & "C:\Program Files\Git\bin\bash.exe" scripts/preview.sh (plain `bash` there is WSL's, which cannot render the
