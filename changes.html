@@ -10,24 +10,10 @@ title: "Detailed Explanation of All Changes"
             <nav class="side-panel">
                 <h4 class="element-title">Change List</h4>
                 <ul class="space-y-2" id="side-nav-links">
-                    <li><a href="#original-robot" class="side-nav-link">The Original Robot</a></li>
-                    <li><a href="#oled-screen" class="side-nav-link">Oled Screen</a></li>
-                    <li><a href="#vision-agent" class="side-nav-link">Vision Agent</a></li>
-                    <li><a href="#coral" class="side-nav-link">Coral USB Accelerator</a></li>
-                    <li><a href="#lidar" class="side-nav-link">Lidar and obstacle avoidance</a></li>
-                    <li><a href="#pins" class="side-nav-link">Buttons and LED on the pins</a></li>
-                    <li><a href="#sound" class="side-nav-link">Microphone array and sound agent</a></li>
-                    <li><a href="#arm" class="side-nav-link">Bigger chassis and robotic arm</a></li>
-                    <li><a href="#vr" class="side-nav-link">VR app</a></li>
-                    <li><a href="#voice" class="side-nav-link">Jetson Nano and voice interaction</a></li>
-                    <li><a href="#mobile-app" class="side-nav-link">Smartphone app and Tailscale</a></li>
-                    <li><a href="#wired" class="side-nav-link">The two computers wired together</a></li>
-                    <li><a href="#push-to-talk" class="side-nav-link">Push-to-talk</a></li>
-                    <li><a href="#arm-camera" class="side-nav-link">New arm camera</a></li>
-                    <li><a href="#services" class="side-nav-link">Reliability</a></li>
-                    <li><a href="#touch-panel" class="side-nav-link">Touch panel</a></li>
-                    <li><a href="#bpu" class="side-nav-link">Object detection on the neural accelerator</a></li>
-                    <li><a href="#december-2026" class="side-nav-link">Controls, shutdown and lighter systems</a></li>
+                    <li><a href="#starting-point" class="side-nav-link">Starting point</a></li>
+                    <li><a href="#year-2024" class="side-nav-link">2024</a></li>
+                    <li><a href="#year-2025" class="side-nav-link">2025</a></li>
+                    <li><a href="#year-2026" class="side-nav-link">2026</a></li>
                 </ul>
             </nav>
         </aside>
@@ -37,13 +23,14 @@ title: "Detailed Explanation of All Changes"
                 <h1 class="page-title">Mantis' Complete Change List</h1>
                 <p class="page-intro max-w-5xl">
                     This page explains everything that I introduced or changed about Mantis, including hardware and
-                    software. The list will follow my development in chronological order. I didn't have a clear idea of
-                    what I wanted to do in the beginning, I just kept adding features that I found interesting, or
-                    modifying existing ones to improve them.
+                    software. It starts from the robot I bought, then follows my development in chronological order. I
+                    didn't have a clear idea of what I wanted to do in the beginning, I just kept adding features that I
+                    found interesting, or modifying existing ones to improve them.
                 </p>
 
-                <section id="original-robot" class="standard-section">
-                    <h3 class="section-title">The Original Robot</h3>
+                <section id="starting-point" class="standard-section">
+                    <h3 id="original-robot" class="section-title scroll-mt-24">The Original Robot</h3>
+                    <p class="eyebrow mb-4">June 2024 · Starting point</p>
                     <p class="standard-text">I started my project from Yahboom's <a href="https://www.yahboom.net/study/RDK-X3-Robot" class="standard-link">RDK X3 Robot</a> (the version without the depth camera), which is already a fully functioning robot (you have to assemble it however) with a lot of capabilities.</p>
                     <img loading="lazy" src="assets/setup/original_robot.png" alt="Original Robot" class="rounded-lg w-3/5 mx-auto h-auto object-contain mb-4">
 
@@ -81,11 +68,10 @@ title: "Detailed Explanation of All Changes"
                             It also arrived quite fast, considering it was sent from China.</li>
                     </ul>
                     <img loading="lazy" src="assets/setup/camera_issue.jpg" alt="Camera Issue" class="w-full h-auto">
-                </section>
 
-                <hr class="standard-hr">
-                <section id="oled-screen" class="standard-section">
-                    <h3 class="section-title">Oled screen</h3>
+                    <hr class="standard-hr">
+                    <h3 id="oled-screen" class="section-title scroll-mt-24">Oled screen</h3>
+                    <p class="eyebrow mb-4">June 2024</p>
                     <p class="standard-text">
                         The oled screen is a small display that shows information about the robot, it has low resolution and a very
                         limited number of characters can be displayed at once, but it is useful to show the status of the robot
@@ -114,194 +100,199 @@ title: "Detailed Explanation of All Changes"
                 </section>
 
                 <hr class="standard-hr">
-                <section id="vision-agent" class="standard-section">
-                    <h3 class="section-title">Vision Agent</h3>
-                    <p class="standard-text">
-                        This is a mode in which the robot acts autonomously: it uses the camera to see the environment
-                        and a deep learning (YOLO) model to detect objects. The robot spins on itself and if it sees the
-                        target, moves towards it. When it is close enough, it stops. It uses the lidar to know the
-                        distance from the target.
-                    </p>
-                </section>
+                <h3 class="section-title">Timeline</h3>
 
-                <hr class="standard-hr">
-                <section id="coral" class="standard-section">
-                    <h3 class="section-title">Coral USB Accelerator</h3>
-                    <p class="eyebrow mb-4">Late 2024</p>
-                    <p class="standard-text">
-                        YOLO on the RDK X3's processor took over 20 seconds per image, far too slow for a moving robot.
-                        I added a Coral USB Accelerator (an Edge TPU) and converted the YOLO models for it, which brought
-                        it down to a couple of seconds. The robot falls back to the processor if the Coral is missing.
-                    </p>
-                </section>
+                <!-- One rail, oldest first. Each year is a <section> (the side nav follows those); each change is
+                     an <article> with its date, title and text. The last change of the last year gets the pulsing
+                     "online" node by itself (styles.css), so a new entry only needs appending. -->
+                <div class="timeline">
+                    <section id="year-2024" class="timeline-year">
+                        <h3 class="timeline-year-label">2024</h3>
 
-                <hr class="standard-hr">
-                <section id="lidar" class="standard-section">
-                    <h3 class="section-title">Lidar and obstacle avoidance</h3>
-                    <p class="eyebrow mb-4">December 2024</p>
-                    <p class="standard-text">
-                        The lidar of the original kit, which I first had to learn to read through ROS2, became an
-                        obstacle sensor: while I drive, the robot stops and beeps instead of hitting something, and in
-                        autonomous mode it tells the robot when it is close to the target.
-                    </p>
-                </section>
+                        <article id="vision-agent" class="timeline-item">
+                            <p class="timeline-date">Nov 2024</p>
+                            <h4 class="section-subtitle">Vision Agent</h4>
+                            <p class="standard-text">
+                                This is a mode in which the robot acts autonomously: it uses the camera to see the environment
+                                and a deep learning (YOLO) model to detect objects. The robot spins on itself and if it sees the
+                                target, moves towards it. When it is close enough, it stops. It uses the lidar to know the
+                                distance from the target.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="pins" class="standard-section">
-                    <h3 class="section-title">Buttons and LED on the pins</h3>
-                    <p class="eyebrow mb-4">December 2024</p>
-                    <p class="standard-text">
-                        I connected push buttons and a red-green LED to the RDK X3's 40-pin header, so that the most
-                        important functions (like switching between Wi-Fi and hotspot) work without a controller, and the
-                        robot can show its state.
-                    </p>
-                </section>
+                        <article id="coral" class="timeline-item">
+                            <p class="timeline-date">Nov – Dec 2024</p>
+                            <h4 class="section-subtitle">Coral USB Accelerator</h4>
+                            <p class="standard-text">
+                                YOLO on the RDK X3's processor took over 20 seconds per image, far too slow for a moving robot.
+                                I added a Coral USB Accelerator (an Edge TPU) and converted the YOLO models for it, which brought
+                                it down to a couple of seconds. The robot falls back to the processor if the Coral is missing.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="sound" class="standard-section">
-                    <h3 class="section-title">Microphone array and sound agent</h3>
-                    <p class="eyebrow mb-4">Spring 2025</p>
-                    <p class="standard-text">
-                        A ReSpeaker Mic Array v2.0 (a gift) can tell which direction a sound comes from. I used it for a
-                        mode in which the robot drives toward sounds. The mode is switched off since May 2025; I plan to
-                        bring it back reacting to voices only, since the robot's own motors are often the loudest sound
-                        around.
-                    </p>
-                </section>
+                        <article id="lidar" class="timeline-item">
+                            <p class="timeline-date">Dec 2024</p>
+                            <h4 class="section-subtitle">Lidar and obstacle avoidance</h4>
+                            <p class="standard-text">
+                                The lidar of the original kit, which I first had to learn to read through ROS2, became an
+                                obstacle sensor: while I drive, the robot stops and beeps instead of hitting something, and in
+                                autonomous mode it tells the robot when it is close to the target.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="arm" class="standard-section">
-                    <h3 class="section-title">Bigger chassis and robotic arm</h3>
-                    <p class="eyebrow mb-4">April to May 2025</p>
-                    <p class="standard-text">
-                        I received Yahboom's DOFBOT robotic arm (with its Jetson Nano) as a gift, and moved everything to
-                        Yahboom's large mecanum chassis, the only way to fit the arm. It also fixed the wheels that did
-                        not touch the ground. The arm is controlled motor by motor at first, then by gripper position
-                        (inverse kinematics, with the IKPy library), and it can memorise positions.
-                    </p>
-                </section>
+                        <article id="pins" class="timeline-item">
+                            <p class="timeline-date">Dec 2024</p>
+                            <h4 class="section-subtitle">Buttons and LED on the pins</h4>
+                            <p class="standard-text">
+                                I connected push buttons and a red-green LED to the RDK X3's 40-pin header, so that the most
+                                important functions (like switching between Wi-Fi and hotspot) work without a controller, and the
+                                robot can show its state.
+                            </p>
+                        </article>
+                    </section>
 
-                <hr class="standard-hr">
-                <section id="vr" class="standard-section">
-                    <h3 class="section-title">VR app</h3>
-                    <p class="eyebrow mb-4">June 2025</p>
-                    <p class="standard-text">
-                        A Unity app for the Meta Quest 3 shows the robot's camera in AR and drives the robot and the arm
-                        with the VR controllers. It talks to the robot through ROS2, over Wi-Fi or the robot's hotspot.
-                    </p>
-                </section>
+                    <section id="year-2025" class="timeline-year">
+                        <h3 class="timeline-year-label">2025</h3>
 
-                <hr class="standard-hr">
-                <section id="voice" class="standard-section">
-                    <h3 class="section-title">Jetson Nano and voice interaction</h3>
-                    <p class="eyebrow mb-4">June to July 2025</p>
-                    <p class="standard-text">
-                        The Jetson Nano that came with the arm got its own job: voice interaction, with Google's Gemini
-                        API. The robot answers questions out loud, executes spoken commands and can look through the arm
-                        camera. The Jetson got its own battery (July 2025), and two old speakers lost their casing to
-                        give the robot a voice.
-                    </p>
-                </section>
+                        <article id="sound" class="timeline-item">
+                            <p class="timeline-date">Spring 2025</p>
+                            <h4 class="section-subtitle">Microphone array and sound agent</h4>
+                            <p class="standard-text">
+                                A ReSpeaker Mic Array v2.0 (a gift) can tell which direction a sound comes from. I used it for a
+                                mode in which the robot drives toward sounds. The mode is switched off since May 2025; I plan to
+                                bring it back reacting to voices only, since the robot's own motors are often the loudest sound
+                                around.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="mobile-app" class="standard-section">
-                    <h3 class="section-title">Smartphone app and Tailscale</h3>
-                    <p class="eyebrow mb-4">May to June 2026</p>
-                    <p class="standard-text">
-                        After two unsuccessful attempts, a smartphone app that works like the VR app, built on the same
-                        Unity code. Both apps have two-way audio and a lidar view. With Tailscale, they reach the
-                        robot from any network, without configuring the router.
-                    </p>
-                </section>
+                        <article id="arm" class="timeline-item">
+                            <p class="timeline-date">Apr – May 2025</p>
+                            <h4 class="section-subtitle">Bigger chassis and robotic arm</h4>
+                            <p class="standard-text">
+                                I received Yahboom's DOFBOT robotic arm (with its Jetson Nano) as a gift, and moved everything to
+                                Yahboom's large mecanum chassis, the only way to fit the arm. It also fixed the wheels that did
+                                not touch the ground. The arm is controlled motor by motor at first, then by gripper position
+                                (inverse kinematics, with the IKPy library), and it can memorise positions.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="wired" class="standard-section">
-                    <h3 class="section-title">The two computers wired together</h3>
-                    <p class="eyebrow mb-4">June 2026</p>
-                    <p class="standard-text">
-                        A network cable now connects the two computers directly, and the code that both sides share (message formats, addresses, settings) lives in one place, a
-                        repository included in both. The microphone and speakers moved to the RDK X3, where the apps'
-                        audio already was, and the Jetson reaches them over the cable; the arm camera goes the other
-                        way, so the apps can show it. In the same weeks the arm got exact inverse kinematics formulas,
-                        written for this arm, in place of the slow generic solver, and the front camera got a
-                        headlight.
-                    </p>
-                </section>
+                        <article id="vr" class="timeline-item">
+                            <p class="timeline-date">Jun 2025</p>
+                            <h4 class="section-subtitle">VR app</h4>
+                            <p class="standard-text">
+                                A Unity app for the Meta Quest 3 shows the robot's camera in AR and drives the robot and the arm
+                                with the VR controllers. It talks to the robot through ROS2, over Wi-Fi or the robot's hotspot.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="push-to-talk" class="standard-section">
-                    <h3 class="section-title">Push-to-talk</h3>
-                    <p class="eyebrow mb-4">July to August 2026</p>
-                    <p class="standard-text">
-                        The voice interaction used to decide on its own when someone was speaking (and needed you to
-                        speak quite loudly). Now it is push-to-talk,
-                        from the PS2 controller or from the apps (with the phone's or headset's microphone, and the
-                        answer played back there). When the free daily quota of the API runs out, the robot says so
-                        with a pre-recorded message instead of going silent.
-                    </p>
-                </section>
+                        <article id="voice" class="timeline-item">
+                            <p class="timeline-date">Jun – Jul 2025</p>
+                            <h4 class="section-subtitle">Jetson Nano and voice interaction</h4>
+                            <p class="standard-text">
+                                The Jetson Nano that came with the arm got its own job: voice interaction, with Google's Gemini
+                                API. The robot answers questions out loud, executes spoken commands and can look through the arm
+                                camera. The Jetson got its own battery (July 2025), and two old speakers lost their casing to
+                                give the robot a voice.
+                            </p>
+                        </article>
+                    </section>
 
-                <hr class="standard-hr">
-                <section id="arm-camera" class="standard-section">
-                    <h3 class="section-title">New arm camera</h3>
-                    <p class="eyebrow mb-4">September 2026</p>
-                    <p class="standard-text">
-                        The arm's 0.3 MP camera was replaced with a 16 MP autofocus one, for a feature I am working on
-                        that needs to read small details on a table.
-                    </p>
-                </section>
+                    <section id="year-2026" class="timeline-year">
+                        <h3 class="timeline-year-label">2026</h3>
 
-                <hr class="standard-hr">
-                <section id="services" class="standard-section">
-                    <h3 class="section-title">Reliability</h3>
-                    <p class="eyebrow mb-4">November 2026</p>
-                    <p class="standard-text">
-                        The RDK X3's programs now run as system services instead of desktop windows: they start at boot,
-                        restart on their own after a crash, and keep a log. Each part of the main program reports when
-                        it last worked, so a stuck part is visible. The lidar learned to ignore the robot's own parts behind it.
-                    </p>
-                </section>
+                        <article id="mobile-app" class="timeline-item">
+                            <p class="timeline-date">May – Jun 2026</p>
+                            <h4 class="section-subtitle">Smartphone app and Tailscale</h4>
+                            <p class="standard-text">
+                                After two unsuccessful attempts, a smartphone app that works like the VR app, built on the same
+                                Unity code. Both apps have two-way audio and a lidar view. With Tailscale, they reach the
+                                robot from any network, without configuring the router.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="touch-panel" class="standard-section">
-                    <h3 class="section-title">Touch panel</h3>
-                    <p class="eyebrow mb-4">November to December 2026</p>
-                    <p class="standard-text">
-                        A 5 inch touch screen on the robot, driven by the Jetson, shows the state of the robot and of
-                        both computers, and has toggles, a log viewer and a STOP button. A small supervisor program on
-                        the RDK X3 keeps answering it even when the main program is down.
-                    </p>
-                </section>
+                        <article id="wired" class="timeline-item">
+                            <p class="timeline-date">Jun 2026</p>
+                            <h4 class="section-subtitle">The two computers wired together</h4>
+                            <p class="standard-text">
+                                A network cable now connects the two computers directly, and the code that both sides share (message formats, addresses, settings) lives in one place, a
+                                repository included in both. The microphone and speakers moved to the RDK X3, where the apps'
+                                audio already was, and the Jetson reaches them over the cable; the arm camera goes the other
+                                way, so the apps can show it. In the same weeks the arm got exact inverse kinematics formulas,
+                                written for this arm, in place of the slow generic solver, and the front camera got a
+                                headlight.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="bpu" class="standard-section">
-                    <h3 class="section-title">Object detection on the neural accelerator</h3>
-                    <p class="eyebrow mb-4">December 2026</p>
-                    <p class="standard-text">
-                        The RDK X3 has its own neural accelerator (BPU). A YOLOv8s model converted
-                        for it examines an image in about 0.2 seconds (the Coral needed 1.7), so in autonomous mode the
-                        robot now follows the target continuously instead of stopping to look.
-                    </p>
-                </section>
+                        <article id="push-to-talk" class="timeline-item">
+                            <p class="timeline-date">Jul – Aug 2026</p>
+                            <h4 class="section-subtitle">Push-to-talk</h4>
+                            <p class="standard-text">
+                                The voice interaction used to decide on its own when someone was speaking (and needed you to
+                                speak quite loudly). Now it is push-to-talk,
+                                from the PS2 controller or from the apps (with the phone's or headset's microphone, and the
+                                answer played back there). When the free daily quota of the API runs out, the robot says so
+                                with a pre-recorded message instead of going silent.
+                            </p>
+                        </article>
 
-                <hr class="standard-hr">
-                <section id="december-2026" class="standard-section">
-                    <h3 class="section-title">Controls, shutdown and lighter systems</h3>
-                    <p class="eyebrow mb-4">December 2026</p>
-                    <ul class="first-level">
-                        <li>The controller code was reorganised: every controller (PS2, VR, phone, the buttons on the
-                            body) goes through one table of what each input does in each mode.</li>
-                        <li>Holding both body buttons for 5 seconds (or Shut down on the panel) shuts down both
-                            computers safely, so the batteries can be switched off without damaging the cards.</li>
-                        <li>The wheels are stopped automatically whenever the main program ends, crashes included (the
-                            motor board keeps its last command forever).</li>
-                        <li>The Jetson moved from its USB drive, which was failing, to a microSD card in the carrier
-                            board's slot, and to Python 3.12.</li>
-                        <li>Both computers got lighter: the RDK X3 runs without a desktop (about 200 MB of memory less,
-                            and it starts faster), the Jetson with a bare desktop (about 400 MB less), and useless
-                            background services are switched off.</li>
-                    </ul>
-                </section>
+                        <article id="arm-camera" class="timeline-item">
+                            <p class="timeline-date">Sep 2026</p>
+                            <h4 class="section-subtitle">New arm camera</h4>
+                            <p class="standard-text">
+                                The arm's 0.3 MP camera was replaced with a 16 MP autofocus one, for a feature I am working on
+                                that needs to read small details on a table.
+                            </p>
+                        </article>
+
+                        <article id="services" class="timeline-item">
+                            <p class="timeline-date">Nov 2026</p>
+                            <h4 class="section-subtitle">Reliability</h4>
+                            <p class="standard-text">
+                                The RDK X3's programs now run as system services instead of desktop windows: they start at boot,
+                                restart on their own after a crash, and keep a log. Each part of the main program reports when
+                                it last worked, so a stuck part is visible. The lidar learned to ignore the robot's own parts behind it.
+                            </p>
+                        </article>
+
+                        <article id="touch-panel" class="timeline-item">
+                            <p class="timeline-date">Nov – Dec 2026</p>
+                            <h4 class="section-subtitle">Touch panel</h4>
+                            <p class="standard-text">
+                                A 5 inch touch screen on the robot, driven by the Jetson, shows the state of the robot and of
+                                both computers, and has toggles, a log viewer and a STOP button. A small supervisor program on
+                                the RDK X3 keeps answering it even when the main program is down.
+                            </p>
+                        </article>
+
+                        <article id="bpu" class="timeline-item">
+                            <p class="timeline-date">Dec 2026</p>
+                            <h4 class="section-subtitle">Object detection on the neural accelerator</h4>
+                            <p class="standard-text">
+                                The RDK X3 has its own neural accelerator (BPU). A YOLOv8s model converted
+                                for it examines an image in about 0.2 seconds (the Coral needed 1.7), so in autonomous mode the
+                                robot now follows the target continuously instead of stopping to look.
+                            </p>
+                        </article>
+
+                        <article id="december-2026" class="timeline-item">
+                            <p class="timeline-date">Dec 2026</p>
+                            <h4 class="section-subtitle">Controls, shutdown and lighter systems</h4>
+                            <ul class="first-level">
+                                <li>The controller code was reorganised: every controller (PS2, VR, phone, the buttons on the
+                                    body) goes through one table of what each input does in each mode.</li>
+                                <li>Holding both body buttons for 5 seconds (or Shut down on the panel) shuts down both
+                                    computers safely, so the batteries can be switched off without damaging the cards.</li>
+                                <li>The wheels are stopped automatically whenever the main program ends, crashes included (the
+                                    motor board keeps its last command forever).</li>
+                                <li>The Jetson moved from its USB drive, which was failing, to a microSD card in the carrier
+                                    board's slot, and to Python 3.12.</li>
+                                <li>Both computers got lighter: the RDK X3 runs without a desktop (about 200 MB of memory less,
+                                    and it starts faster), the Jetson with a bare desktop (about 400 MB less), and useless
+                                    background services are switched off.</li>
+                            </ul>
+                        </article>
+                    </section>
+                </div>
             </div>
         </main>
     </div>

@@ -349,6 +349,108 @@ hr.standard-hr::after {
     letter-spacing: 0.1em;
 }
 
+/* ------------------------------------------------------------- timeline */
+/* changes.html: one vertical rail, oldest first. .timeline > section.timeline-year
+   (a dark year chip, then its changes) > article.timeline-item (date, title, text).
+   On phones the date sits above the title; from md up it moves into a column left
+   of the rail. --tl-rail is the rail's x inside .timeline, --tl-gap the space from
+   the rail to the text. The title's line-height is fixed so the node, the date and
+   the title stay on one line. */
+.timeline {
+    --tl-date: 0rem;
+    --tl-rail: 0.4rem;
+    --tl-gap: 1.75rem;
+    position: relative;
+}
+.timeline::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--tl-rail);
+    width: 2px;
+    margin-left: -1px;
+    background: linear-gradient(to bottom, var(--line) calc(100% - 4rem), transparent);
+}
+section.timeline-year {
+    scroll-margin-top: 6rem;
+}
+h3.timeline-year-label {
+    position: relative;
+    display: block;
+    width: max-content;
+    margin: 0 0 1.75rem;
+    padding: 0.15rem 0.5rem 0.15rem 0.7rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1.6;
+}
+article.timeline-item {
+    position: relative;
+    padding-left: calc(var(--tl-rail) + var(--tl-gap));
+    margin-bottom: 2.5rem;
+    scroll-margin-top: 6rem;
+}
+article.timeline-item > :last-child { margin-bottom: 0; }
+/* the node on the rail: the same square as the section-title marker */
+article.timeline-item::before {
+    content: "";
+    position: absolute;
+    left: var(--tl-rail);
+    top: 0.25rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    transform: translateX(-50%);
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--surface);
+}
+/* the newest change (last of the last year) is "online": the pulsing status dot */
+.timeline > section.timeline-year:last-child > article.timeline-item:last-child::before {
+    border-radius: 9999px;
+    background: var(--accent-bright);
+    animation: status-pulse 2s infinite;
+}
+p.timeline-date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    line-height: 1.6;
+    color: var(--accent-ink);
+    margin-bottom: 0.15rem;
+}
+article.timeline-item h4.section-subtitle {
+    line-height: 1.3;
+}
+@media (min-width: 768px) {
+    .timeline {
+        --tl-date: 8.5rem;
+        --tl-rail: calc(var(--tl-date) + 1.5rem);
+        --tl-gap: 2rem;
+    }
+    /* centred on the rail */
+    h3.timeline-year-label {
+        margin-left: var(--tl-rail);
+        transform: translateX(-50%);
+    }
+    /* title box 1.625rem tall: its middle, 0.81rem down, is where node and date line up */
+    article.timeline-item::before { top: 0.46rem; }
+    p.timeline-date {
+        position: absolute;
+        left: 0;
+        top: 0.21rem;
+        width: var(--tl-date);
+        text-align: right;
+        margin: 0;
+    }
+}
+
 /* ---------------------------------------------------------------- cards */
 /* hardware component card */
 div.hardware-card {
