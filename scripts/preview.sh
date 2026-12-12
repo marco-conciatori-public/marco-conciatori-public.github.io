@@ -10,7 +10,7 @@
 set -euo pipefail
 
 # settings
-BUILD_MAPS=true     # false keeps the maps/ already there: faster, and the maps only change in the robot repo
+BUILD_MAPS=true     # build_maps.sh rebuilds only when the maps changed; false skips it (e.g. no robot clone here)
 WATCH_CSS=true      # false builds the CSS once, with no rebuild on save
 PORT=4000
 FORCE_POLLING=true  # WSL does not see saves made by Windows programs under /mnt/c, so Jekyll polls for them
