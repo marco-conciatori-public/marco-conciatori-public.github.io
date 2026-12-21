@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import rehypeExternalLinks from 'rehype-external-links';
 
@@ -13,22 +14,25 @@ export default defineConfig({
   // The dev-only toolbar floats over the page and hides content in previews.
   devToolbar: { enabled: false },
   markdown: {
-    // External links in Markdown (project write-ups) open in a new tab, like
-    // the ones made by src/components/Link.astro.
-    rehypePlugins: [
-      [
-        rehypeExternalLinks,
-        {
-          target: '_blank',
-          rel: ['noopener'],
-          content: {
-            type: 'element',
-            tagName: 'span',
-            properties: { className: ['sr-only'] },
-            children: [{ type: 'text', value: ' (opens in a new tab)' }],
+    // The remark/rehype processor (Astro 7's default is Sätteri, which runs no
+    // rehype plugins), so that external links in Markdown (project write-ups)
+    // open in a new tab, like the ones made by src/components/Link.astro.
+    processor: unified({
+      rehypePlugins: [
+        [
+          rehypeExternalLinks,
+          {
+            target: '_blank',
+            rel: ['noopener'],
+            content: {
+              type: 'element',
+              tagName: 'span',
+              properties: { className: ['sr-only'] },
+              children: [{ type: 'text', value: ' (opens in a new tab)' }],
+            },
           },
-        },
+        ],
       ],
-    ],
+    }),
   },
 });
