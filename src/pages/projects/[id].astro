@@ -5,6 +5,7 @@ import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Link from '../../components/Link.astro';
+import TreeSpeciesDemo from '../../components/TreeSpeciesDemo.astro';
 import { getProjects, projectUrl } from '../../projects';
 
 export const getStaticPaths = (async () => {
@@ -16,7 +17,7 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { project, previous, next } = Astro.props;
-const { title, summary, stack, links, image, imageAlt } = project.data;
+const { title, summary, stack, links, image, imageAlt, demo } = project.data;
 const { Content } = await render(project);
 const hasBody = Boolean(project.body?.trim());
 ---
@@ -57,14 +58,18 @@ const hasBody = Boolean(project.body?.trim());
     </header>
 
     {
-      image && (
-        <Image
-          class="picture"
-          src={image}
-          alt={imageAlt ?? ''}
-          widths={[640, 960, 1280, 1600]}
-          sizes="(min-width: 60rem) 56rem, 100vw"
-        />
+      demo === 'tree-species' ? (
+        <TreeSpeciesDemo />
+      ) : (
+        image && (
+          <Image
+            class="picture"
+            src={image}
+            alt={imageAlt ?? ''}
+            widths={[640, 960, 1280, 1600]}
+            sizes="(min-width: 60rem) 56rem, 100vw"
+          />
+        )
       )
     }
 
@@ -154,7 +159,7 @@ const hasBody = Boolean(project.body?.trim());
     margin-top: var(--space-6);
   }
 
-  /* No picture between the header and the text. */
+  /* No picture or demo between the header and the text. */
   .page-head + .body {
     margin-top: 0;
   }

@@ -1,0 +1,144 @@
+{
+  "species": [
+    {
+      "name": "beech",
+      "latin": "fagus crenata",
+      "japanese": "ブナ",
+      "romaji": "buna",
+      "type": "deciduous"
+    },
+    {
+      "name": "pine",
+      "latin": "pinus spp",
+      "japanese": "マツ",
+      "romaji": "matsu",
+      "type": "evergreen"
+    },
+    {
+      "name": "japanese rowan",
+      "latin": "sorbus commixta",
+      "japanese": "ナナカマド",
+      "romaji": "nanakamado",
+      "type": "deciduous"
+    },
+    {
+      "name": "koshiabura",
+      "latin": "chengiopanax sciadophylloides",
+      "japanese": "コシアブラ",
+      "romaji": "koshiabura",
+      "type": "deciduous"
+    },
+    {
+      "name": "fir",
+      "latin": "abies mariesii",
+      "japanese": "アオモリトドマツ",
+      "romaji": "fir",
+      "type": "evergreen"
+    }
+  ],
+  "models": [
+    {
+      "id": "swin_t",
+      "label": "Swin Transformer (Swin-T)",
+      "treesRight": 996,
+      "trees": 1000
+    },
+    {
+      "id": "convnext_small",
+      "label": "ConvNeXt (Small)",
+      "treesRight": 993,
+      "trees": 1000
+    },
+    {
+      "id": "regnet_y_1_6gf",
+      "label": "RegNet (Y-1.6GF)",
+      "treesRight": 988,
+      "trees": 1000
+    },
+    {
+      "id": "resnet50",
+      "label": "ResNet-50",
+      "treesRight": 987,
+      "trees": 1000
+    }
+  ],
+  "plots": [
+    {
+      "plot": 1,
+      "widthMetres": 51.1,
+      "heightMetres": 51.1,
+      "areaSquareMetres": 2518,
+      "trees": 88
+    },
+    {
+      "plot": 2,
+      "widthMetres": 50.1,
+      "heightMetres": 50.1,
+      "areaSquareMetres": 2516,
+      "trees": 85
+    },
+    {
+      "plot": 3,
+      "widthMetres": 50.1,
+      "heightMetres": 50.1,
+      "areaSquareMetres": 2477,
+      "trees": 81
+    },
+    {
+      "plot": 4,
+      "widthMetres": 67.9,
+      "heightMetres": 64.9,
+      "areaSquareMetres": 2480,
+      "trees": 88
+    },
+    {
+      "plot": 5,
+      "widthMetres": 70.9,
+      "heightMetres": 68.9,
+      "areaSquareMetres": 2500,
+      "trees": 84
+    },
+    {
+      "plot": 6,
+      "widthMetres": 68.9,
+      "heightMetres": 70.9,
+      "areaSquareMetres": 2514,
+      "trees": 71
+    },
+    {
+      "plot": 7,
+      "widthMetres": 67.9,
+      "heightMetres": 70.9,
+      "areaSquareMetres": 2500,
+      "trees": 58
+    },
+    {
+      "plot": 8,
+      "widthMetres": 68.9,
+      "heightMetres": 69.9,
+      "areaSquareMetres": 2498,
+      "trees": 127
+    },
+    {
+      "plot": 9,
+      "widthMetres": 67.9,
+      "heightMetres": 70.9,
+      "areaSquareMetres": 2519,
+      "trees": 122
+    },
+    {
+      "plot": 10,
+      "widthMetres": 70.9,
+      "heightMetres": 66.9,
+      "areaSquareMetres": 2502,
+      "trees": 99
+    },
+    {
+      "plot": 11,
+      "widthMetres": 69.9,
+      "heightMetres": 65.9,
+      "areaSquareMetres": 2460,
+      "trees": 97
+    }
+  ]
+}

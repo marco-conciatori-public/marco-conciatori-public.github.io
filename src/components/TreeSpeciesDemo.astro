@@ -1,0 +1,1139 @@
+---
+// Interactive demo for the tree species project: the drone photo of a forest
+// plot with the model's species map over it, the trees whose species is known,
+// and the biodiversity of any area the visitor selects.
+//
+// Data in public/demos/tree-species/, made by tools/tree-map/export_tree_map.py:
+// index.json (species, models, plots) and plot-N.json + plot-N.webp per plot.
+// Everything runs in the browser; the model's predictions were computed offline.
+---
+
+<section class="tree-demo" aria-labelledby="tree-demo-title" data-base="/demos/tree-species/">
+  <div class="head">
+    <h2 id="tree-demo-title">Try it</h2>
+    <p class="hint">
+      Point at or tap the forest to see what the model thinks grows there. Drag across it to select an area
+      and measure its biodiversity. Click a species to show it alone.
+    </p>
+  </div>
+
+  <div class="controls" hidden>
+    <label class="field">
+      <span>Plot</span>
+      <select name="plot"></select>
+    </label>
+    <label class="field">
+      <span>Model</span>
+      <select name="model"></select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="map" checked />
+      <span>Species map</span>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="trees" checked />
+      <span>Known trees</span>
+    </label>
+    <label class="field range">
+      <span>Map opacity</span>
+      <input type="range" name="opacity" min="10" max="100" step="5" value="55" />
+    </label>
+  </div>
+
+  <ul class="legend" aria-label="Species: click one to show it alone" hidden></ul>
+
+  <div class="layout">
+    <div class="stage-wrap">
+      <div
+        class="stage"
+        tabindex="0"
+        role="img"
+        aria-label="Drone photo of a forest plot with the model's species map. With the keyboard, the arrow keys move the pointer."
+      >
+        <img class="photo" alt="" decoding="async" />
+        <canvas class="overlay" aria-hidden="true"></canvas>
+        <div class="scale" aria-hidden="true"><span></span></div>
+      </div>
+      <p class="status" role="status">Loading the forest…</p>
+      <noscript><p>This demo needs JavaScript.</p></noscript>
+      <p class="note">
+        Each coloured square is 1 × 1 m: the average of the model's predictions for the 2 × 2 m patches that
+        cover it. Dots are trees whose species is known, in the colour of that species; a dark ring marks the ones
+        the model gets wrong.
+      </p>
+    </div>
+
+    <div class="panel" hidden>
+      <section class="probe" aria-live="polite">
+        <h3>Under the pointer</h3>
+        <p class="probe-title muted">Point at the forest.</p>
+        <ul class="bars probe-bars"></ul>
+      </section>
+
+      <section class="area">
+        <div class="area-head">
+          <h3 class="area-title">Whole plot</h3>
+          <button class="reset" type="button" hidden>Whole plot</button>
+        </div>
+        <p class="area-size muted"></p>
+        <h4>Ground covered, by the model's map</h4>
+        <ul class="bars area-bars"></ul>
+        <h4>Biodiversity of the known trees</h4>
+        <table class="indexes">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Index</span></th>
+              <th scope="col">Real species</th>
+              <th scope="col">Model</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Trees</th>
+              <td data-cell="true-n"></td>
+              <td data-cell="model-n"></td>
+            </tr>
+            <tr>
+              <th scope="row">Species richness</th>
+              <td data-cell="true-richness"></td>
+              <td data-cell="model-richness"></td>
+            </tr>
+            <tr>
+              <th scope="row">Gini–Simpson</th>
+              <td data-cell="true-gini"></td>
+              <td data-cell="model-gini"></td>
+            </tr>
+            <tr>
+              <th scope="row">Shannon–Wiener</th>
+              <td data-cell="true-shannon"></td>
+              <td data-cell="model-shannon"></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="area-trees muted"></p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  // ---------- Data ----------
+
+  interface Species {
+    name: string;
+    latin: string;
+    japanese: string;
+    romaji: string;
+  }
+  interface ModelInfo {
+    id: string;
+    label: string;
+    treesRight: number;
+    trees: number;
+  }
+  interface PlotInfo {
+    plot: number;
+    widthMetres: number;
+    heightMetres: number;
+    areaSquareMetres: number;
+    trees: number;
+  }
+  interface Index {
+    species: Species[];
+    models: ModelInfo[];
+    plots: PlotInfo[];
+  }
+  interface PlotData {
+    plot: number;
+    image: string;
+    cols: number;
+    rows: number;
+    widthCells: number;
+    heightCells: number;
+    cellMetres: number;
+    trees: [number, number, number][];
+    models: Record<string, { cells: string; trees: string }>;
+  }
+  // One model's predictions on one plot, decoded.
+  interface Predictions {
+    cells: Uint8Array; // rows * cols * species, probability * 255; all 0 = no data
+    cellClass: Int8Array; // most likely species per cell, -1 = no data
+    treeProbs: Uint8Array; // trees * species
+    treeClass: Int8Array; // the model's species per known tree
+  }
+  type Selection = { c0: number; r0: number; c1: number; r1: number }; // inclusive cell range
+
+  // Species colours, by their romaji name in the model's metadata. The first five
+  // categorical slots of the dataviz reference palette, in its validated order;
+  // the two weakest pairs (orange/yellow, aqua/magenta) fall on species that
+  // rarely share a plot, and the legend, panel and isolate mode name every species.
+  const COLOURS: Record<string, string> = {
+    fir: '#257de0',
+    nanakamado: '#f47230',
+    buna: '#00b894',
+    koshiabura: '#f2a600',
+    matsu: '#ee7fac',
+  };
+  const DISPLAY_ORDER = ['fir', 'nanakamado', 'buna', 'koshiabura', 'matsu'];
+
+  const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  // A species name inside a sentence: lower case, but "Japanese" stays capitalised.
+  const inSentence = (s: string) => s.toLowerCase().replace(/\bjapanese\b/, 'Japanese');
+  const latinName = (s: string) => capitalise(s).replace(/ spp$/, ' spp.');
+  const percent = (p: number) => `${Math.round(p * 100)}%`;
+  const decode = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+  function argmax(values: Uint8Array, count: number, stride: number): Int8Array {
+    const out = new Int8Array(count);
+    for (let i = 0; i < count; i++) {
+      let best = -1;
+      let bestValue = 0;
+      for (let k = 0; k < stride; k++) {
+        const v = values[i * stride + k];
+        if (v > bestValue) {
+          bestValue = v;
+          best = k;
+        }
+      }
+      out[i] = best;
+    }
+    return out;
+  }
+
+  // Biodiversity indexes from counts per species, as in tree_classification
+  // (metrics/biodiversity): richness, Gini–Simpson, Shannon–Wiener with log base 2.
+  function biodiversity(counts: number[]) {
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (total === 0) return { n: 0, richness: 0, gini: NaN, shannon: NaN };
+    let gini = 1;
+    let shannon = 0;
+    for (const c of counts) {
+      if (c === 0) continue;
+      const p = c / total;
+      gini -= p * p;
+      shannon -= p * Math.log2(p);
+    }
+    return { n: total, richness: counts.filter((c) => c > 0).length, gini, shannon: shannon + 0 };
+  }
+
+  // ---------- Demo ----------
+
+  class TreeDemo {
+    root: HTMLElement;
+    base: string;
+    index!: Index;
+    plots = new Map<number, PlotData>();
+    predictions = new Map<string, Predictions>();
+
+    plot!: PlotData;
+    pred!: Predictions;
+    modelId = '';
+    showMap = true;
+    showTrees = true;
+    opacity = 0.55;
+    isolated: number | null = null; // species index shown alone
+    selection: Selection | null = null;
+    hoverCell: [number, number] | null = null;
+    hoverTree: number | null = null;
+    drag: { x: number; y: number; moved: boolean } | null = null;
+
+    el: {
+      controls: HTMLElement;
+      plot: HTMLSelectElement;
+      model: HTMLSelectElement;
+      map: HTMLInputElement;
+      trees: HTMLInputElement;
+      opacity: HTMLInputElement;
+      legend: HTMLUListElement;
+      stage: HTMLElement;
+      photo: HTMLImageElement;
+      canvas: HTMLCanvasElement;
+      scale: HTMLElement;
+      status: HTMLElement;
+      panel: HTMLElement;
+      probeTitle: HTMLElement;
+      probeBars: HTMLUListElement;
+      areaTitle: HTMLElement;
+      areaSize: HTMLElement;
+      areaBars: HTMLUListElement;
+      areaTrees: HTMLElement;
+      reset: HTMLButtonElement;
+    };
+    ctx: CanvasRenderingContext2D;
+    // One pixel per cell, scaled up when drawn: the species map and the dimming
+    // outside a selection.
+    mapLayer = document.createElement('canvas');
+    dimLayer = document.createElement('canvas');
+
+    constructor(root: HTMLElement) {
+      this.root = root;
+      this.base = root.dataset.base ?? '/demos/tree-species/';
+      const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+      this.el = {
+        controls: q('.controls'),
+        plot: q('select[name="plot"]'),
+        model: q('select[name="model"]'),
+        map: q('input[name="map"]'),
+        trees: q('input[name="trees"]'),
+        opacity: q('input[name="opacity"]'),
+        legend: q('.legend'),
+        stage: q('.stage'),
+        photo: q('.photo'),
+        canvas: q('.overlay'),
+        scale: q('.scale'),
+        status: q('.status'),
+        panel: q('.panel'),
+        probeTitle: q('.probe-title'),
+        probeBars: q('.probe-bars'),
+        areaTitle: q('.area-title'),
+        areaSize: q('.area-size'),
+        areaBars: q('.area-bars'),
+        areaTrees: q('.area-trees'),
+        reset: q('.reset'),
+      };
+      this.ctx = this.el.canvas.getContext('2d')!;
+    }
+
+    async start() {
+      try {
+        this.index = await (await fetch(this.base + 'index.json')).json();
+      } catch {
+        this.el.status.textContent = 'The demo data could not be loaded.';
+        return;
+      }
+      this.modelId = this.index.models[0].id;
+      this.buildControls();
+      this.bindEvents();
+      new ResizeObserver(() => this.draw()).observe(this.el.stage);
+      await this.loadPlot(this.index.plots[0].plot);
+      this.el.controls.hidden = false;
+      this.el.legend.hidden = false;
+      this.el.panel.hidden = false;
+    }
+
+    // Species indexes in display order.
+    get order(): number[] {
+      return DISPLAY_ORDER.map((r) => this.index.species.findIndex((s) => s.romaji === r)).filter((i) => i >= 0);
+    }
+
+    colour(species: number) {
+      return COLOURS[this.index.species[species].romaji] ?? '#888888';
+    }
+
+    speciesName(species: number) {
+      return capitalise(this.index.species[species].name);
+    }
+
+    buildControls() {
+      for (const p of this.index.plots) {
+        const area = (p.areaSquareMetres / 10000).toFixed(2);
+        this.el.plot.add(new Option(`Plot ${p.plot} · ${area} ha · ${p.trees} known trees`, String(p.plot)));
+      }
+      for (const m of this.index.models) this.el.model.add(new Option(m.label, m.id));
+      for (const s of this.order) {
+        const species = this.index.species[s];
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.species = String(s);
+        button.setAttribute('aria-pressed', 'false');
+        button.style.setProperty('--swatch', this.colour(s));
+        button.title = `${latinName(species.latin)} · ${species.japanese} (${species.romaji})`;
+        button.innerHTML = `<span class="swatch" aria-hidden="true"></span>`;
+        button.append(this.speciesName(s));
+        li.append(button);
+        this.el.legend.append(li);
+      }
+    }
+
+    bindEvents() {
+      const { el } = this;
+      el.plot.addEventListener('change', () => this.loadPlot(Number(el.plot.value)));
+      el.model.addEventListener('change', () => {
+        this.modelId = el.model.value;
+        this.usePredictions();
+      });
+      el.map.addEventListener('change', () => {
+        this.showMap = el.map.checked;
+        this.draw();
+      });
+      el.trees.addEventListener('change', () => {
+        this.showTrees = el.trees.checked;
+        this.draw();
+      });
+      el.opacity.addEventListener('input', () => {
+        this.opacity = Number(el.opacity.value) / 100;
+        this.draw();
+      });
+      el.legend.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest<HTMLButtonElement>('button[data-species]');
+        if (!button) return;
+        const s = Number(button.dataset.species);
+        this.isolated = this.isolated === s ? null : s;
+        for (const b of el.legend.querySelectorAll('button')) {
+          b.setAttribute('aria-pressed', String(Number(b.dataset.species) === this.isolated));
+        }
+        this.renderMapLayer();
+        this.draw();
+      });
+      el.reset.addEventListener('click', () => this.setSelection(null));
+
+      el.stage.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !this.plot) return;
+        el.stage.setPointerCapture(e.pointerId);
+        this.drag = { x: e.clientX, y: e.clientY, moved: false };
+        this.probeAt(e);
+      });
+      el.stage.addEventListener('pointermove', (e) => {
+        if (!this.plot) return;
+        if (this.drag) {
+          if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) > 6) {
+            this.drag.moved = true;
+          }
+          if (this.drag.moved) this.setSelection(this.selectionBetween(this.drag, e), false);
+        }
+        this.probeAt(e);
+      });
+      el.stage.addEventListener('pointerup', (e) => {
+        if (this.drag?.moved) this.setSelection(this.selectionBetween(this.drag, e));
+        this.drag = null;
+      });
+      el.stage.addEventListener('pointercancel', () => {
+        this.drag = null;
+      });
+      el.stage.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse' && !this.drag) this.setHover(null, null);
+      });
+      el.stage.addEventListener('keydown', (e) => {
+        const moves: Record<string, [number, number]> = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+        };
+        if (e.key === 'Escape' && this.plot) {
+          this.setSelection(null);
+          return;
+        }
+        const move = moves[e.key];
+        if (!move || !this.plot) return;
+        e.preventDefault();
+        const [c, r] = this.hoverCell ?? [Math.floor(this.plot.cols / 2), Math.floor(this.plot.rows / 2)];
+        const step = e.shiftKey ? 5 : 1;
+        const nc = Math.min(this.plot.cols - 1, Math.max(0, c + move[0] * step));
+        const nr = Math.min(this.plot.rows - 1, Math.max(0, r + move[1] * step));
+        this.setHover([nc, nr], null);
+      });
+    }
+
+    loading = 0; // id of the latest loadPlot call: an older one that finishes later is dropped
+
+    async loadPlot(n: number) {
+      const id = ++this.loading;
+      this.el.status.hidden = false;
+      this.el.status.textContent = 'Loading the forest…';
+      let plot = this.plots.get(n);
+      if (!plot) {
+        try {
+          plot = (await (await fetch(`${this.base}plot-${n}.json`)).json()) as PlotData;
+        } catch {
+          this.el.status.textContent = 'This plot could not be loaded.';
+          return;
+        }
+        this.plots.set(n, plot);
+      }
+      if (id !== this.loading) return;
+      const photo = this.el.photo;
+      photo.src = this.base + plot.image;
+      photo.alt = `Drone photo of forest plot ${n}, seen from above.`;
+      try {
+        await photo.decode();
+      } catch {
+        // decode() can reject for reasons that don't stop the image showing.
+      }
+      if (id !== this.loading) return;
+      this.plot = plot;
+      this.el.stage.style.setProperty('--aspect', String(plot.widthCells / plot.heightCells));
+      this.selection = null;
+      this.hoverCell = null;
+      this.hoverTree = null;
+      const tenMetres = 10 / (plot.widthCells * plot.cellMetres);
+      this.el.scale.style.width = `${tenMetres * 100}%`;
+      this.el.scale.firstElementChild!.textContent = '10 m';
+      this.el.status.hidden = true;
+      this.usePredictions();
+    }
+
+    usePredictions() {
+      const key = `${this.plot.plot}/${this.modelId}`;
+      let pred = this.predictions.get(key);
+      if (!pred) {
+        const raw = this.plot.models[this.modelId];
+        const k = this.index.species.length;
+        const cells = decode(raw.cells);
+        const treeProbs = decode(raw.trees);
+        pred = {
+          cells,
+          cellClass: argmax(cells, this.plot.rows * this.plot.cols, k),
+          treeProbs,
+          treeClass: argmax(treeProbs, this.plot.trees.length, k),
+        };
+        this.predictions.set(key, pred);
+      }
+      this.pred = pred;
+      this.renderMapLayer();
+      this.draw();
+      this.renderProbe();
+      this.renderArea();
+    }
+
+    // ---------- Geometry ----------
+
+    // Pointer position in cells (float), from the top left of the photo.
+    cellPoint(e: { clientX: number; clientY: number }): [number, number] {
+      const rect = this.el.stage.getBoundingClientRect();
+      return [
+        ((e.clientX - rect.left) / rect.width) * this.plot.widthCells,
+        ((e.clientY - rect.top) / rect.height) * this.plot.heightCells,
+      ];
+    }
+
+    selectionBetween(a: { x: number; y: number }, b: { clientX: number; clientY: number }): Selection {
+      const [x0, y0] = this.cellPoint({ clientX: a.x, clientY: a.y });
+      const [x1, y1] = this.cellPoint(b);
+      const clampC = (v: number) => Math.min(this.plot.cols - 1, Math.max(0, Math.floor(v)));
+      const clampR = (v: number) => Math.min(this.plot.rows - 1, Math.max(0, Math.floor(v)));
+      return {
+        c0: clampC(Math.min(x0, x1)),
+        c1: clampC(Math.max(x0, x1)),
+        r0: clampR(Math.min(y0, y1)),
+        r1: clampR(Math.max(y0, y1)),
+      };
+    }
+
+    probeAt(e: PointerEvent) {
+      const [x, y] = this.cellPoint(e);
+      const c = Math.floor(x);
+      const r = Math.floor(y);
+      const inside = c >= 0 && r >= 0 && c < this.plot.cols && r < this.plot.rows;
+      // The nearest known tree within about a metre (or 10 px on a small map).
+      let tree: number | null = null;
+      if (this.showTrees) {
+        const pxPerCell = this.el.stage.clientWidth / this.plot.widthCells;
+        let best = Math.max(1, 10 / pxPerCell) ** 2;
+        this.plot.trees.forEach(([tx, ty], i) => {
+          const d = (tx - x) ** 2 + (ty - y) ** 2;
+          if (d < best && this.treeVisible(i)) {
+            best = d;
+            tree = i;
+          }
+        });
+      }
+      this.setHover(inside ? [c, r] : null, tree);
+    }
+
+    setHover(cell: [number, number] | null, tree: number | null) {
+      const same =
+        tree === this.hoverTree &&
+        ((cell === null && this.hoverCell === null) ||
+          (cell !== null && this.hoverCell !== null && cell[0] === this.hoverCell[0] && cell[1] === this.hoverCell[1]));
+      if (same) return;
+      this.hoverCell = cell;
+      this.hoverTree = tree;
+      this.draw();
+      this.renderProbe();
+    }
+
+    setSelection(selection: Selection | null, final = true) {
+      this.selection = selection;
+      this.draw();
+      if (final || selection === null) this.renderArea();
+      else this.renderAreaThrottled();
+    }
+
+    pending = 0;
+    renderAreaThrottled() {
+      if (this.pending) return;
+      this.pending = requestAnimationFrame(() => {
+        this.pending = 0;
+        this.renderArea();
+      });
+    }
+
+    treeVisible(i: number) {
+      return this.isolated === null || this.plot.trees[i][2] === this.isolated || this.pred.treeClass[i] === this.isolated;
+    }
+
+    // ---------- Drawing ----------
+
+    renderMapLayer() {
+      const { cols, rows } = this.plot;
+      const k = this.index.species.length;
+      const layer = this.mapLayer;
+      layer.width = cols;
+      layer.height = rows;
+      const lctx = layer.getContext('2d')!;
+      const image = lctx.createImageData(cols, rows);
+      const rgb = this.index.species.map((_, s) => {
+        const hex = this.colour(s);
+        return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      });
+      for (let i = 0; i < cols * rows; i++) {
+        const s = this.pred.cellClass[i];
+        if (s < 0) continue;
+        let alpha = 255;
+        let colourOf = s;
+        if (this.isolated !== null) {
+          // One species alone: its probability, in its colour.
+          colourOf = this.isolated;
+          alpha = this.pred.cells[i * k + this.isolated];
+        }
+        const [r, g, b] = rgb[colourOf];
+        image.data.set([r, g, b, alpha], i * 4);
+      }
+      lctx.putImageData(image, 0, 0);
+    }
+
+    // Semi-transparent black on the cells with data outside the selection.
+    renderDimLayer(sel: Selection) {
+      const { cols, rows } = this.plot;
+      const layer = this.dimLayer;
+      layer.width = cols;
+      layer.height = rows;
+      const lctx = layer.getContext('2d')!;
+      const image = lctx.createImageData(cols, rows);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          const outside = c < sel.c0 || c > sel.c1 || r < sel.r0 || r > sel.r1;
+          if (outside && this.pred.cellClass[i] >= 0) image.data[i * 4 + 3] = 115;
+        }
+      }
+      lctx.putImageData(image, 0, 0);
+    }
+
+    draw() {
+      if (!this.plot || !this.pred) return;
+      const { canvas, stage } = this.el;
+      const dpr = window.devicePixelRatio || 1;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = this.ctx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const unit = w / this.plot.widthCells; // CSS px per cell
+
+      if (this.showMap) {
+        ctx.save();
+        ctx.globalAlpha = this.opacity;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.mapLayer, 0, 0, this.plot.cols * unit, this.plot.rows * unit);
+        ctx.restore();
+      }
+
+      const sel = this.selection;
+      if (sel) {
+        // Dim the forest outside the selection (not the empty corners around a tilted plot).
+        this.renderDimLayer(sel);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.dimLayer, 0, 0, this.plot.cols * unit, this.plot.rows * unit);
+        ctx.restore();
+      }
+
+      if (this.showTrees) {
+        const radius = Math.max(3.5, unit * 0.45);
+        this.plot.trees.forEach(([x, y, cls], i) => {
+          const wrong = this.pred.treeClass[i] !== cls;
+          ctx.globalAlpha = this.treeVisible(i) ? 1 : 0.2;
+          ctx.beginPath();
+          ctx.arc(x * unit, y * unit, radius, 0, Math.PI * 2);
+          ctx.fillStyle = this.colour(cls);
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+          if (wrong) {
+            ctx.beginPath();
+            ctx.arc(x * unit, y * unit, radius + 2.25, 0, Math.PI * 2);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#111214';
+            ctx.stroke();
+          }
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      if (sel) {
+        const x = sel.c0 * unit;
+        const y = sel.r0 * unit;
+        const sw = (sel.c1 - sel.c0 + 1) * unit;
+        const sh = (sel.r1 - sel.r0 + 1) * unit;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.strokeRect(x, y, sw, sh);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeRect(x, y, sw, sh);
+      }
+
+      if (this.hoverTree !== null) {
+        const [x, y] = this.plot.trees[this.hoverTree];
+        const radius = Math.max(3.5, unit * 0.45) + 5;
+        ctx.beginPath();
+        ctx.arc(x * unit, y * unit, radius, 0, Math.PI * 2);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      } else if (this.hoverCell) {
+        const [c, r] = this.hoverCell;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.strokeRect(c * unit, r * unit, unit, unit);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeRect(c * unit, r * unit, unit, unit);
+      }
+    }
+
+    // ---------- Panel ----------
+
+    bars(list: HTMLUListElement, values: number[], highlight: number | null) {
+      list.replaceChildren(
+        ...this.order.map((s) => {
+          const li = document.createElement('li');
+          li.style.setProperty('--swatch', this.colour(s));
+          li.style.setProperty('--value', String(values[s]));
+          if (s === highlight) li.classList.add('top');
+          li.innerHTML = `<span class="name"></span><span class="track" aria-hidden="true"><span class="fill"></span></span><span class="value"></span>`;
+          li.querySelector('.name')!.textContent = this.speciesName(s);
+          li.querySelector('.value')!.textContent = percent(values[s]);
+          return li;
+        }),
+      );
+    }
+
+    renderProbe() {
+      const k = this.index.species.length;
+      const { probeTitle, probeBars } = this.el;
+      probeTitle.classList.remove('muted');
+      if (this.hoverTree !== null) {
+        const i = this.hoverTree;
+        const real = this.plot.trees[i][2];
+        const said = this.pred.treeClass[i];
+        const probs = Array.from(this.pred.treeProbs.slice(i * k, i * k + k), (v) => v / 255);
+        const realSpecies = this.index.species[real];
+        const verdict =
+          said === real ? 'the model agrees.' : `the model says ${inSentence(this.index.species[said].name)}.`;
+        probeTitle.textContent = `A ${inSentence(realSpecies.name)} (${realSpecies.japanese}): ${verdict}`;
+        this.bars(probeBars, probs, said);
+        return;
+      }
+      if (!this.hoverCell) {
+        probeTitle.textContent = 'Point at the forest.';
+        probeTitle.classList.add('muted');
+        probeBars.replaceChildren();
+        return;
+      }
+      const [c, r] = this.hoverCell;
+      const i = r * this.plot.cols + c;
+      const s = this.pred.cellClass[i];
+      if (s < 0) {
+        probeTitle.textContent = 'Outside the plot: no data.';
+        probeTitle.classList.add('muted');
+        probeBars.replaceChildren();
+        return;
+      }
+      const probs = Array.from(this.pred.cells.slice(i * k, i * k + k), (v) => v / 255);
+      const species = this.index.species[s];
+      probeTitle.textContent = `Most likely ${inSentence(species.name)} (${species.japanese}), ${percent(probs[s])}.`;
+      this.bars(probeBars, probs, s);
+    }
+
+    renderArea() {
+      const { cols, rows, cellMetres, trees } = this.plot;
+      const k = this.index.species.length;
+      const sel = this.selection ?? { c0: 0, r0: 0, c1: cols - 1, r1: rows - 1 };
+      const cover = new Array(k).fill(0);
+      let cells = 0;
+      for (let r = sel.r0; r <= sel.r1; r++) {
+        for (let c = sel.c0; c <= sel.c1; c++) {
+          const s = this.pred.cellClass[r * cols + c];
+          if (s < 0) continue;
+          cover[s]++;
+          cells++;
+        }
+      }
+      const real = new Array(k).fill(0);
+      const model = new Array(k).fill(0);
+      let right = 0;
+      trees.forEach(([x, y, cls], i) => {
+        if (x < sel.c0 || x >= sel.c1 + 1 || y < sel.r0 || y >= sel.r1 + 1) return;
+        real[cls]++;
+        model[this.pred.treeClass[i]]++;
+        if (this.pred.treeClass[i] === cls) right++;
+      });
+
+      const { areaTitle, areaSize, areaBars, areaTrees, reset } = this.el;
+      const area = cells * cellMetres * cellMetres;
+      if (this.selection) {
+        const wm = Math.round((sel.c1 - sel.c0 + 1) * cellMetres);
+        const hm = Math.round((sel.r1 - sel.r0 + 1) * cellMetres);
+        areaTitle.textContent = `Selected area, ${wm} × ${hm} m`;
+      } else {
+        areaTitle.textContent = `Whole plot ${this.plot.plot}`;
+      }
+      reset.hidden = !this.selection;
+      areaSize.textContent = cells
+        ? `${Math.round(area).toLocaleString('en')} m² of forest.`
+        : 'No forest in this area: select inside the plot.';
+      this.bars(areaBars, cover.map((v) => (cells ? v / cells : 0)), null);
+
+      const t = biodiversity(real);
+      const m = biodiversity(model);
+      const fmt = (v: number) => (Number.isNaN(v) ? '–' : v.toFixed(2));
+      const set = (name: string, value: string) => {
+        this.root.querySelector(`[data-cell="${name}"]`)!.textContent = value;
+      };
+      set('true-n', String(t.n));
+      set('model-n', String(m.n));
+      set('true-richness', String(t.richness));
+      set('model-richness', String(m.richness));
+      set('true-gini', fmt(t.gini));
+      set('model-gini', fmt(m.gini));
+      set('true-shannon', fmt(t.shannon));
+      set('model-shannon', fmt(m.shannon));
+      const info = this.index.models.find((x) => x.id === this.modelId)!;
+      areaTrees.textContent = t.n
+        ? `The model gets ${right} of these ${t.n} trees right; ${info.treesRight.toLocaleString('en')} of ${info.trees.toLocaleString('en')} across all plots.`
+        : 'No known trees in this area.';
+    }
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.tree-demo')) {
+    new TreeDemo(root).start();
+  }
+</script>
+
+<style>
+  .tree-demo {
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .head h2 {
+    font-size: var(--text-h2);
+  }
+
+  .hint {
+    max-width: var(--measure);
+    margin-top: var(--space-2);
+    color: var(--muted);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* ---------- Controls and legend ---------- */
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .controls[hidden],
+  .legend[hidden],
+  .panel[hidden] {
+    display: none;
+  }
+
+  .field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+  }
+
+  select {
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.3rem 0.5rem;
+    max-width: 100%;
+  }
+
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+  }
+
+  input[type='checkbox'],
+  input[type='range'] {
+    accent-color: var(--accent);
+  }
+
+  .range input {
+    width: 7rem;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+  }
+
+  .legend :global(button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--text);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.2rem 0.7rem 0.2rem 0.55rem;
+    cursor: pointer;
+  }
+
+  .legend :global(button:hover) {
+    border-color: var(--muted);
+  }
+
+  .legend :global(button[aria-pressed='true']) {
+    border-color: var(--text);
+    background: var(--tag-bg);
+  }
+
+  .legend :global(.swatch),
+  .bars :global(li)::before {
+    content: '';
+    width: 0.7em;
+    height: 0.7em;
+    border-radius: 2px;
+    background: var(--swatch);
+    flex-shrink: 0;
+  }
+
+  /* ---------- Map ---------- */
+
+  .layout {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-4);
+  }
+
+  @media (min-width: 60rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      align-items: start;
+    }
+  }
+
+  /* At most 80% of the window high, by narrowing: the overlay maps cells with
+     one scale for both axes, so the photo must keep its proportions. */
+  .stage {
+    position: relative;
+    aspect-ratio: var(--aspect, 1);
+    width: min(100%, calc(80vh * var(--aspect, 1)));
+    margin-inline: auto;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .stage:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .photo,
+  .overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .photo {
+    object-fit: fill;
+    -webkit-user-drag: none;
+  }
+
+  .scale {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    height: 0.35rem;
+    border: 2px solid #ffffff;
+    border-top: 0;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    pointer-events: none;
+  }
+
+  .scale span {
+    position: absolute;
+    left: 0;
+    bottom: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+    white-space: nowrap;
+  }
+
+  .status {
+    margin-top: var(--space-3);
+    color: var(--muted);
+  }
+
+  .status[hidden] {
+    display: none;
+  }
+
+  .note {
+    max-width: var(--measure);
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  /* ---------- Panel ---------- */
+
+  /* The legend chips and the bars are made by the script, so their rules are
+     :global() (Astro scopes the others to the markup above). */
+
+  .panel {
+    display: grid;
+    gap: var(--space-5);
+    font-size: var(--text-sm);
+  }
+
+  .panel h3 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .panel h4 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .probe {
+    min-height: 13rem;
+  }
+
+  .probe-title,
+  .area-size {
+    margin-top: var(--space-1);
+  }
+
+  .area-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .reset {
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--accent);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .reset[hidden] {
+    display: none;
+  }
+
+  .bars {
+    list-style: none;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+  }
+
+  .bars :global(li) {
+    display: grid;
+    grid-template-columns: auto 7.5rem minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: var(--space-2);
+    line-height: 1.9;
+  }
+
+  .bars :global(.top .name) {
+    font-weight: 600;
+  }
+
+  .bars :global(.track) {
+    height: 0.5rem;
+    border-radius: 2px;
+    background: var(--tag-bg);
+    overflow: hidden;
+  }
+
+  .bars :global(.fill) {
+    display: block;
+    height: 100%;
+    width: calc(var(--value) * 100%);
+    min-width: 0;
+    border-radius: 0 2px 2px 0;
+    background: var(--swatch);
+  }
+
+  .bars :global(.value) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .indexes {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .indexes th,
+  .indexes td {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+  }
+
+  .indexes th[scope='row'] {
+    text-align: left;
+    font-weight: 400;
+  }
+
+  .indexes thead th {
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .area-trees {
+    margin-top: var(--space-2);
+  }
+</style>

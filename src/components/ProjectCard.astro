@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { project, layout = 'card', level = 'h3' } = Astro.props;
-const { title, tagline, stack, image, imageAlt } = project.data;
+const { title, tagline, stack, image, imageAlt, demo } = project.data;
 const Heading = level;
 const showImage = layout !== 'compact' && image;
 ---
@@ -36,6 +36,7 @@ const showImage = layout !== 'compact' && image;
   <div class="text">
     <Heading class="title"><a href={projectUrl(project)}>{title}</a></Heading>
     <p class="tagline">{tagline}</p>
+    {demo && <p class="badge">Interactive demo</p>}
     {
       layout === 'row' && stack.length > 0 && (
         <ul class="stack" aria-label="Main technologies">
@@ -95,6 +96,26 @@ const showImage = layout !== 'compact' && image;
   .tagline {
     margin-top: var(--space-2);
     color: var(--muted);
+  }
+
+  .badge {
+    display: inline-block;
+    margin-top: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+  }
+
+  .badge::before {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-right: 0.5em;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: 0.05em;
   }
 
   .stack {

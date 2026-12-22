@@ -14,3 +14,7 @@ node_modules/
 npm-debug.log*
 .env
 .env.production
+
+# Python (tools/tree-map)
+.venv/
+__pycache__/

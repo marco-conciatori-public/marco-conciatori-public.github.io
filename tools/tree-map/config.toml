@@ -1,0 +1,37 @@
+# Settings for export_tree_map.py. Relative paths are relative to this folder.
+
+# Marco's material: whole_plots/Plot_N.TIF (+ .tfw), biodiversity_test/plot_N/<Species>/*.tif (+ .tfw),
+# models/<name>*.pt (+ -meta_data.json), as saved by the tree_classification repo.
+input_dir = "C:/Users/Marco/Downloads/tree_recognition"
+
+# Where the site serves the demo data from.
+output_dir = "../../public/demos/tree-species"
+
+# Plots to export, by number.
+plots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+
+# Models to run, by file-name prefix, with the name shown on the site. The first is the default.
+models = [
+    { prefix = "swin_t", label = "Swin Transformer (Swin-T)" },
+    { prefix = "convnext_small", label = "ConvNeXt (Small)" },
+    { prefix = "regnet_y_1_6gf", label = "RegNet (Y-1.6GF)" },
+    { prefix = "resnet50", label = "ResNet-50" },
+]
+
+# The models were trained on patches of about 95 x 95 pixels (2 x 2 m on the ground).
+patch_size_px = 95
+# Distance between patch origins. Half a patch (about 1 m) makes each 1 m map cell
+# the average of the up to four patches that cover it.
+stride_px = 48
+
+# The plots are tilted squares; the photo's pixels outside them are no-data (value 256).
+# A patch is used only if at least this share of it is data, and a map cell is shown only if
+# at least this share of it is.
+min_data_patch = 0.75
+min_data_cell = 0.5
+
+batch_size = 64
+
+# Width of the plot photo served on the site, in pixels, and its WebP quality.
+image_width_px = 1200
+image_quality = 72
