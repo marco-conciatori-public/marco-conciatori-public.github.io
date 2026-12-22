@@ -16,14 +16,25 @@ interface Props {
   // Page title; omit on the home page to show just the site name.
   title?: string;
   description?: string;
+  // Link-preview picture (e.g. a project's); the portrait when omitted.
+  image?: ImageMetadata;
+  imageAlt?: string;
 }
 
-const { title, description = SITE.description } = Astro.props;
+const { title, description = SITE.description, image, imageAlt } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-// Link-preview image: the portrait as a JPEG, which every preview crawler reads.
-const ogImage = await getImage({ src: portrait, width: 600, height: 600, format: 'jpg' });
+// Link-preview image as a JPEG, which every preview crawler reads: a page's own
+// picture cropped to the 1.91:1 that previews show large (1200 x 630 at most),
+// or the 600 px square portrait.
+const previewWidth = image ? Math.min(1200, image.width) : 600;
+const ogImage = image
+  ? await getImage({ src: image, width: previewWidth, height: Math.round((previewWidth * 630) / 1200), fit: 'cover', format: 'jpg' })
+  : await getImage({ src: portrait, width: 600, height: 600, format: 'jpg' });
 const ogImageUrl = new URL(ogImage.src, Astro.site);
+const ogWidth = Number(ogImage.attributes.width);
+const ogHeight = Number(ogImage.attributes.height);
+const ogAlt = image ? (imageAlt ?? '') : 'Portrait of Marco Conciatori';
 ---
 
 <!doctype html>
@@ -52,10 +63,10 @@ const ogImageUrl = new URL(ogImage.src, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:image:width" content="600" />
-    <meta property="og:image:height" content="600" />
-    <meta property="og:image:alt" content="Portrait of Marco Conciatori" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:width" content={String(ogWidth)} />
+    <meta property="og:image:height" content={String(ogHeight)} />
+    <meta property="og:image:alt" content={ogAlt} />
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

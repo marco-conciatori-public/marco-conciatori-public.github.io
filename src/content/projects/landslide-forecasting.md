@@ -1,5 +1,6 @@
 ---
 title: Landslide forecasting
+tagline: My PhD. Neural networks that forecast how a landslide will move in the near future, from its monitoring data.
 summary: My PhD thesis. Neural networks that forecast the near-future behaviour of landslides from monitoring data, for early warning systems.
 stack: [Python, PyTorch]
 order: 2

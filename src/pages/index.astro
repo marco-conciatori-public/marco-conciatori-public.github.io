@@ -1,15 +1,15 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ProjectEntry from '../components/ProjectEntry.astro';
+import ProjectCard from '../components/ProjectCard.astro';
 import Link from '../components/Link.astro';
-import { CV, EMAIL, LINKS, SITE } from '../site';
+import { EMAIL, LINKS, SITE } from '../site';
 import { getProjects } from '../projects';
 import portrait from '../assets/portrait.jpg';
 
-const featured = (await getProjects()).filter((p) => p.data.featured);
-// Two rows under the intro: CV and email first, then the profiles.
-const heroRows = [[CV, EMAIL], LINKS.filter((link) => link !== EMAIL)];
+const featured = (await getProjects()).filter((p) => p.data.featured && p.data.kind === 'main');
+// Icons only here; the footer has the same links with their names.
+const iconLinks = LINKS.map((link) => ({ ...link, name: link === EMAIL ? 'Email' : link.label }));
 ---
 
 <BaseLayout>
@@ -25,44 +25,44 @@ const heroRows = [[CV, EMAIL], LINKS.filter((link) => link !== EMAIL)];
         fetchpriority="high"
       />
       <div class="intro">
-        <h1>{SITE.name}</h1>
+        <h1>Hi, I'm Marco.</h1>
         <p class="lead">
-          Machine learning engineer and AI researcher. PhD on forecasting landslides with neural
-          networks; now building machine learning systems at Miningful. In my own time I built Mantis, a
-          small robot, to try AI and robotics hands-on.
+          I work on machine learning, and in my own time I build things with it. I've trained neural networks
+          to forecast landslides, to recognise tree species in drone photos and to count wildlife in park
+          cameras, and I built <a href="/projects/mantis/">Mantis</a>, a small robot that looks for targets,
+          steers around obstacles and listens to what you tell it.
         </p>
-        <div class="contact">
+        <p class="day-job">I'm a machine learning engineer at Miningful, in Parma, Italy.</p>
+        <ul class="icons" aria-label={`${SITE.name} elsewhere`}>
           {
-            heroRows.map((row) => (
-              <ul class="link-row">
-                {row.map((link) => (
-                  <li>
-                    <Link class="icon-link" href={link.href} icon={link.icon}>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            iconLinks.map((link) => (
+              <li>
+                <Link class="icon-only" href={link.href} icon={link.icon} title={link.name}>
+                  <span class="sr-only">{link.name}</span>
+                </Link>
+              </li>
             ))
           }
-        </div>
+        </ul>
       </div>
     </section>
 
     {
       featured.length > 0 && (
         <section class="featured" aria-labelledby="featured-title">
-          <h2 class="section-title" id="featured-title">
-            Selected projects
-          </h2>
+          <div class="featured-head">
+            <h2 class="section-title" id="featured-title">
+              Projects
+            </h2>
+            <a class="more" href="/projects/">
+              All projects
+            </a>
+          </div>
           <div class="cards">
             {featured.map((project) => (
-              <ProjectEntry project={project} level="h3" />
+              <ProjectCard project={project} layout="card" level="h3" />
             ))}
           </div>
-          <p class="more">
-            <a href="/projects/">All projects, with details</a>
-          </p>
         </section>
       )
     }
@@ -83,16 +83,37 @@ const heroRows = [[CV, EMAIL], LINKS.filter((link) => link !== EMAIL)];
     object-fit: cover;
   }
 
-  .contact {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+  .lead {
     margin-top: var(--space-4);
+    color: var(--text);
   }
 
-  /* The email address is long: on the narrowest phones let it break, not overflow. */
-  .contact :global(a) {
-    overflow-wrap: anywhere;
+  .day-job {
+    margin-top: var(--space-3);
+    color: var(--muted);
+  }
+
+  .icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+  }
+
+  .icons :global(.icon-only) {
+    display: inline-flex;
+    padding: 0.45rem;
+    border-radius: var(--radius);
+    font-size: 1.35rem;
+    color: var(--muted);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .icons :global(.icon-only:hover) {
+    color: var(--text);
+    background: var(--tag-bg);
   }
 
   .featured {
@@ -100,16 +121,31 @@ const heroRows = [[CV, EMAIL], LINKS.filter((link) => link !== EMAIL)];
     border-top: 1px solid var(--line);
   }
 
+  .featured-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .featured-head .section-title {
+    margin-bottom: 0;
+  }
+
+  .more {
+    font-size: var(--text-sm);
+  }
+
+  .more::after {
+    content: ' →';
+  }
+
   /* As many columns as fit, at least ~17rem each: three on a laptop, one on a phone. */
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
     gap: var(--space-5);
-  }
-
-  .more {
-    margin-top: var(--space-5);
-    font-size: var(--text-sm);
   }
 
   /* Wide screens: portrait to the right of the name and intro. */

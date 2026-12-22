@@ -1,0 +1,204 @@
+---
+// One page per project: /projects/<file name in src/content/projects>/.
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Link from '../../components/Link.astro';
+import { getProjects, projectUrl } from '../../projects';
+
+export const getStaticPaths = (async () => {
+  const projects = await getProjects();
+  return projects.map((project, i) => ({
+    params: { id: project.id },
+    props: { project, previous: projects[i - 1], next: projects[i + 1] },
+  }));
+}) satisfies GetStaticPaths;
+
+const { project, previous, next } = Astro.props;
+const { title, summary, stack, links, image, imageAlt } = project.data;
+const { Content } = await render(project);
+const hasBody = Boolean(project.body?.trim());
+---
+
+<BaseLayout title={title} description={summary} image={image} imageAlt={imageAlt}>
+  <article class="container">
+    <header class="page-head">
+      <p class="crumb"><a href="/projects/">Projects</a></p>
+      <h1>{title}</h1>
+      <p class="lead">{summary}</p>
+      <div class="meta">
+        {
+          (links.site || links.code) && (
+            <ul class="link-row">
+              {links.site && (
+                <li>
+                  <Link href={links.site}>Project site</Link>
+                </li>
+              )}
+              {links.code && (
+                <li>
+                  <Link href={links.code}>Code</Link>
+                </li>
+              )}
+            </ul>
+          )
+        }
+        {
+          stack.length > 0 && (
+            <ul class="stack" aria-label="Main technologies">
+              {stack.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </header>
+
+    {
+      image && (
+        <Image
+          class="picture"
+          src={image}
+          alt={imageAlt ?? ''}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(min-width: 60rem) 56rem, 100vw"
+        />
+      )
+    }
+
+    {
+      hasBody && (
+        <div class="prose body">
+          <Content />
+        </div>
+      )
+    }
+
+    <nav class="pager" aria-label="Other projects">
+      {
+        previous && (
+          <a class="previous" href={projectUrl(previous)}>
+            <span class="direction">Previous</span>
+            {previous.data.title}
+          </a>
+        )
+      }
+      {
+        next && (
+          <a class="next" href={projectUrl(next)}>
+            <span class="direction">Next</span>
+            {next.data.title}
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>
+
+<style>
+  .crumb {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .crumb a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .crumb a::before {
+    content: '← ';
+  }
+
+  .crumb a:hover {
+    color: var(--text);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    margin-top: var(--space-4);
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    color: var(--muted);
+  }
+
+  .picture {
+    width: 100%;
+    max-width: 56rem;
+    border-radius: var(--radius);
+  }
+
+  .body {
+    max-width: var(--measure);
+    margin-top: var(--space-6);
+  }
+
+  /* No picture between the header and the text. */
+  .page-head + .body {
+    margin-top: 0;
+  }
+
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .pager a:hover {
+    color: var(--accent);
+  }
+
+  .next {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .direction {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  .previous .direction::before {
+    content: '← ';
+  }
+
+  .next .direction::after {
+    content: ' →';
+  }
+</style>

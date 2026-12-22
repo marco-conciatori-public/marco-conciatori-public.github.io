@@ -1,5 +1,6 @@
 ---
 title: Tree species from drone imagery
+tagline: Recognising tree species in drone photos of a Japanese mountain forest, and measuring its biodiversity.
 summary: A pipeline that identifies tree species from drone images and computes the biodiversity of the area, with over 98% accuracy on 9 species. Built during an exchange with Yamagata University, Japan.
 stack: [Python, PyTorch, torchvision]
 order: 3

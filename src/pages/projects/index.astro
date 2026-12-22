@@ -1,0 +1,62 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProjects } from '../../projects';
+
+const projects = await getProjects();
+const main = projects.filter((p) => p.data.kind === 'main');
+const side = projects.filter((p) => p.data.kind === 'side');
+---
+
+<BaseLayout title="Projects" description="Projects by Marco Conciatori: research, a robot, and things built for fun.">
+  <div class="container">
+    <header class="page-head">
+      <h1>Projects</h1>
+      <p class="lead">Research projects, and things I've built in my own time. Each has its own page with the details.</p>
+    </header>
+
+    <section aria-label="Main projects">
+      {main.map((project) => <ProjectCard project={project} layout="row" level="h2" />)}
+    </section>
+
+    {
+      side.length > 0 && (
+        <section class="side" aria-labelledby="side-title">
+          <h2 class="section-title" id="side-title">
+            On the side
+          </h2>
+          <div class="side-list">
+            {side.map((project) => (
+              <ProjectCard project={project} layout="compact" level="h3" />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .side {
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .side-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 56rem) {
+    .side {
+      display: grid;
+      grid-template-columns: var(--aside) minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+
+    .side .section-title {
+      margin-bottom: 0;
+    }
+  }
+</style>

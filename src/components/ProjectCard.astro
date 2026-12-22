@@ -1,0 +1,168 @@
+---
+// A project from the `projects` collection, linking to its own page.
+// - layout="card": picture on top, title and tagline; for the home page grid.
+// - layout="row": picture beside title, tagline and stack; for the Projects page.
+// - layout="compact": title and tagline only; for the side projects.
+// The title link covers the whole card, so a click anywhere opens the project.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { projectUrl } from '../projects';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  layout?: 'card' | 'row' | 'compact';
+  // Heading level, so the card fits the page's outline.
+  level?: 'h2' | 'h3';
+}
+
+const { project, layout = 'card', level = 'h3' } = Astro.props;
+const { title, tagline, stack, image, imageAlt } = project.data;
+const Heading = level;
+const showImage = layout !== 'compact' && image;
+---
+
+<article class:list={['project-card', layout]}>
+  {
+    showImage && (
+      <Image
+        class="picture"
+        src={image}
+        alt={imageAlt ?? ''}
+        widths={[400, 640, 880]}
+        sizes={layout === 'row' ? '(min-width: 56rem) 22rem, 100vw' : '(min-width: 56rem) 22rem, (min-width: 38rem) 50vw, 100vw'}
+      />
+    )
+  }
+  <div class="text">
+    <Heading class="title"><a href={projectUrl(project)}>{title}</a></Heading>
+    <p class="tagline">{tagline}</p>
+    {
+      layout === 'row' && stack.length > 0 && (
+        <ul class="stack" aria-label="Main technologies">
+          {stack.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .project-card {
+    position: relative;
+  }
+
+  /* The title link stretches over the whole card. */
+  .title a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .title a:focus-visible {
+    outline: none;
+  }
+
+  .project-card:has(.title a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: var(--radius);
+  }
+
+  .project-card:hover .title a {
+    color: var(--accent);
+  }
+
+  .picture {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    transition: opacity 160ms ease;
+  }
+
+  .project-card:hover .picture {
+    opacity: 0.88;
+  }
+
+  .tagline {
+    margin-top: var(--space-2);
+    color: var(--muted);
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+  }
+
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    color: var(--muted);
+  }
+
+  /* ---------- card: picture on top ---------- */
+
+  .card .text {
+    margin-top: var(--space-3);
+  }
+
+  /* ---------- row: picture beside the text on wide screens ---------- */
+
+  .row {
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .row .text {
+    margin-top: var(--space-4);
+    max-width: var(--measure);
+  }
+
+  .row .title {
+    font-size: var(--text-h2);
+  }
+
+  .row .tagline {
+    font-size: var(--text-lg);
+    line-height: 1.55;
+  }
+
+  @media (min-width: 44rem) {
+    .row {
+      display: grid;
+      grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+      gap: var(--space-5);
+      align-items: center;
+    }
+
+    .row .text {
+      margin-top: 0;
+    }
+  }
+
+  /* ---------- compact: text only ---------- */
+
+  .compact .title {
+    font-size: var(--text-lg);
+  }
+
+  .compact .tagline {
+    margin-top: var(--space-1);
+  }
+</style>

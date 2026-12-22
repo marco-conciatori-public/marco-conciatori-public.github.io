@@ -6,20 +6,26 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-// One Markdown file per project in src/content/projects/. The file body is an
-// optional longer write-up, shown under the project on the Projects page.
+// One Markdown file per project in src/content/projects/. Each gets its own
+// page, /projects/<file name>/, with the file body as the write-up.
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
+      // One short sentence for cards and lists.
+      tagline: z.string(),
       // One or two sentences on the outcome: what it does, not what it uses.
+      // The lead paragraph of the project's page.
       summary: z.string(),
+      // "main" projects are listed with their picture; "side" ones, smaller,
+      // under "On the side".
+      kind: z.enum(['main', 'side']).default('main'),
       // Main technologies, shown as small labels.
       stack: z.array(z.string()).default([]),
       // Sort key: lower comes first.
       order: z.number().default(100),
-      // Featured projects are also shown on the home page.
+      // Featured projects are also shown on the home page (main ones only).
       featured: z.boolean().default(false),
       links: z
         .object({
