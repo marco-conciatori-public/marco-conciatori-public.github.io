@@ -1,6 +1,6 @@
 ---
 title: Japan
-order: 4
+order: 3
 photos:
   - src: ./photos/zao-crater.jpg
     alt: Okama, a green crater lake below a slope of orange volcanic gravel, with wooded mountains behind it.
@@ -10,6 +10,6 @@ photos:
     caption: Me in Japan, June 2023.
 ---
 
-During the PhD I spent three months at Yamagata University on an exchange, and then another month on holiday. It's still my favourite trip, and my favourite experience of all. At Yamagata I worked on [recognising tree species in drone photos](/projects/tree-species/) of the Zao Mountains, and I went up there myself.
+In 2023 I spent three months at Yamagata University, working on [drone photos of the forests on the Zao Mountains](/projects/tree-species/), which I also went up to see. It's still my favourite experience of all, and the reason is that I already spoke some Japanese. It was enough to get to know people outside the university too: I came back with plenty of stories, and with friends I'm still in touch with. Translator apps get you by, but you can't really talk to people through them.
 
-I already spoke some Japanese before going, and that's what made the trip special. I had time to travel a lot, got to know many people outside the university too, and came back with plenty of stories. Translator apps get you by in most situations, but you can't really talk to people through them. I'm still in touch with friends I made there. My recent trip to China confirmed it from the other side: similar conditions, but without the language I kept feeling all the chances I was missing.
+A work trip to China in 2026, for the European project [Neutraweed](https://www.neutraweed.com/), showed me the other side. The conditions were much the same, but without the language I kept feeling the chances I was missing.
