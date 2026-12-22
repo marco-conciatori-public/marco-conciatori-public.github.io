@@ -236,6 +236,9 @@ def main() -> None:
             'areaSquareMetres': round(float(data_mask.sum()) * world[0] ** 2),
             'trees': len(trees),
         })
+        altitude = config.get('plot_altitudes_m', {}).get(str(plot))
+        if altitude:
+            plots_index[-1]['altitudeMetres'] = altitude
 
     index = {
         'species': [

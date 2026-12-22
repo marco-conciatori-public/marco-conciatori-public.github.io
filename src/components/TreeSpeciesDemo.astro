@@ -58,8 +58,8 @@
       <noscript><p>This demo needs JavaScript.</p></noscript>
       <p class="note">
         Each coloured square is 1 × 1 m: the average of the model's predictions for the 2 × 2 m patches that
-        cover it. Dots are trees whose species is known, in the colour of that species; a dark ring marks the ones
-        the model gets wrong.
+        cover it. Dots are trees that forestry experts identified by hand, in the colour of their species; a dark
+        ring marks the ones the model gets wrong.
       </p>
     </div>
 
@@ -137,6 +137,7 @@
     heightMetres: number;
     areaSquareMetres: number;
     trees: number;
+    altitudeMetres?: [number, number]; // lowest and highest point of the plot
   }
   interface Index {
     species: Species[];
@@ -326,8 +327,11 @@
 
     buildControls() {
       for (const p of this.index.plots) {
-        const area = (p.areaSquareMetres / 10000).toFixed(2);
-        this.el.plot.add(new Option(`Plot ${p.plot} · ${area} ha · ${p.trees} known trees`, String(p.plot)));
+        // The plots are all about 0.25 ha but climb the mountain: their altitude tells them apart.
+        const where = p.altitudeMetres
+          ? `${p.altitudeMetres.map((m) => m.toLocaleString('en')).join('–')} m up`
+          : `${(p.areaSquareMetres / 10000).toFixed(2)} ha`;
+        this.el.plot.add(new Option(`Plot ${p.plot} · ${where} · ${p.trees} known trees`, String(p.plot)));
       }
       for (const m of this.index.models) this.el.model.add(new Option(m.label, m.id));
       for (const s of this.order) {

@@ -68,77 +68,121 @@
       "widthMetres": 51.1,
       "heightMetres": 51.1,
       "areaSquareMetres": 2518,
-      "trees": 88
+      "trees": 88,
+      "altitudeMetres": [
+        1337,
+        1344
+      ]
     },
     {
       "plot": 2,
       "widthMetres": 50.1,
       "heightMetres": 50.1,
       "areaSquareMetres": 2516,
-      "trees": 85
+      "trees": 85,
+      "altitudeMetres": [
+        1350,
+        1361
+      ]
     },
     {
       "plot": 3,
       "widthMetres": 50.1,
       "heightMetres": 50.1,
       "areaSquareMetres": 2477,
-      "trees": 81
+      "trees": 81,
+      "altitudeMetres": [
+        1367,
+        1375
+      ]
     },
     {
       "plot": 4,
       "widthMetres": 67.9,
       "heightMetres": 64.9,
       "areaSquareMetres": 2480,
-      "trees": 88
+      "trees": 88,
+      "altitudeMetres": [
+        1397,
+        1411
+      ]
     },
     {
       "plot": 5,
       "widthMetres": 70.9,
       "heightMetres": 68.9,
       "areaSquareMetres": 2500,
-      "trees": 84
+      "trees": 84,
+      "altitudeMetres": [
+        1403,
+        1421
+      ]
     },
     {
       "plot": 6,
       "widthMetres": 68.9,
       "heightMetres": 70.9,
       "areaSquareMetres": 2514,
-      "trees": 71
+      "trees": 71,
+      "altitudeMetres": [
+        1390,
+        1404
+      ]
     },
     {
       "plot": 7,
       "widthMetres": 67.9,
       "heightMetres": 70.9,
       "areaSquareMetres": 2500,
-      "trees": 58
+      "trees": 58,
+      "altitudeMetres": [
+        1407,
+        1434
+      ]
     },
     {
       "plot": 8,
       "widthMetres": 68.9,
       "heightMetres": 69.9,
       "areaSquareMetres": 2498,
-      "trees": 127
+      "trees": 127,
+      "altitudeMetres": [
+        1414,
+        1428
+      ]
     },
     {
       "plot": 9,
       "widthMetres": 67.9,
       "heightMetres": 70.9,
       "areaSquareMetres": 2519,
-      "trees": 122
+      "trees": 122,
+      "altitudeMetres": [
+        1435,
+        1448
+      ]
     },
     {
       "plot": 10,
       "widthMetres": 70.9,
       "heightMetres": 66.9,
       "areaSquareMetres": 2502,
-      "trees": 99
+      "trees": 99,
+      "altitudeMetres": [
+        1454,
+        1462
+      ]
     },
     {
       "plot": 11,
       "widthMetres": 69.9,
       "heightMetres": 65.9,
       "areaSquareMetres": 2460,
-      "trees": 97
+      "trees": 97,
+      "altitudeMetres": [
+        1464,
+        1475
+      ]
     }
   ]
 }

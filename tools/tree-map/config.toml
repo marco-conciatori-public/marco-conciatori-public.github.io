@@ -35,3 +35,19 @@ batch_size = 64
 # Width of the plot photo served on the site, in pixels, and its WebP quality.
 image_width_px = 1200
 image_quality = 72
+
+# Altitude range of each plot, in metres, shown on the site. From Table 4 of Conciatori et al.,
+# "Plant Species Classification and Biodiversity Estimation from UAV Images with Deep Learning",
+# Remote Sensing 16, 3654 (2024). A plot missing here is shown without one.
+[plot_altitudes_m]
+1 = [1337, 1344]
+2 = [1350, 1361]
+3 = [1367, 1375]
+4 = [1397, 1411]
+5 = [1403, 1421]
+6 = [1390, 1404]
+7 = [1407, 1434]
+8 = [1414, 1428]
+9 = [1435, 1448]
+10 = [1454, 1462]
+11 = [1464, 1475]
