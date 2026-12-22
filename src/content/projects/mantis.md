@@ -1,7 +1,7 @@
 ---
 title: Mantis
-tagline: A small robot I rebuilt and programmed. It looks for targets on its own, steers around obstacles and takes spoken commands.
-summary: My first robotics project, a small mobile robot I built and programmed to explore AI and robotics. It looks for targets on its own, avoids obstacles all around it, and takes spoken commands, answering out loud or acting on them. It can also be driven from a smartphone or a VR headset.
+tagline: A small robot I rebuilt and programmed. It looks for targets on its own, stops before obstacles and takes spoken commands.
+summary: My first robotics project, a small mobile robot I built and programmed to explore AI and robotics. It looks for targets on its own, stops before obstacles all around it, and takes spoken commands, answering out loud or acting on them. It can also be driven from a smartphone or a VR headset.
 stack: [ROS 2, Python, C++, YOLO]
 order: 1
 featured: true
