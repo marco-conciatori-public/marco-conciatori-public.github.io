@@ -44,14 +44,25 @@ const projects = defineCollection({
 
 // The story on the About page: one Markdown file per section in
 // src/content/about/, shown by `order` with `title` as the section's label.
-// A picture goes next to the files and is linked by relative path, so Astro
-// optimises it like any other.
+// `photos` are shown under the section's text, with their caption; the files
+// live in src/content/about/photos/ (cropped, no EXIF/GPS).
 const about = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/about' }),
-  schema: z.object({
-    title: z.string(),
-    order: z.number(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      order: z.number(),
+      photos: z
+        .array(
+          z.object({
+            // Path relative to the Markdown file.
+            src: image(),
+            alt: z.string(),
+            caption: z.string(),
+          }),
+        )
+        .default([]),
+    }),
 });
 
 export const collections = { projects, about };

@@ -1,6 +1,10 @@
 ---
 title: Japan
 order: 4
+photos:
+  - src: ./photos/zao-crater.jpg
+    alt: A green crater lake below a slope of orange volcanic gravel, with wooded mountains behind it.
+    caption: A crater lake on the Zao Mountains, June 2023.
 ---
 
 During the PhD I spent three months at Yamagata University on an exchange, and then another month on holiday. It's still my favourite trip, and my favourite experience of all. At Yamagata I worked on [recognising tree species in drone photos](/projects/tree-species/) of the Zao Mountains, and I went up there myself.

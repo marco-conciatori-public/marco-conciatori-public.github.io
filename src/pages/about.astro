@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Link from '../components/Link.astro';
@@ -81,6 +82,17 @@ const publications = [
           </h2>
           <div class="section-body prose">
             <Content />
+            {entry.data.photos.map((photo) => (
+              <figure class="photo">
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  widths={[640, 960, 1344]}
+                  sizes="(min-width: 56rem) 42rem, 100vw"
+                />
+                <figcaption>{photo.caption}</figcaption>
+              </figure>
+            ))}
           </div>
         </section>
       ))
@@ -155,6 +167,21 @@ const publications = [
 </BaseLayout>
 
 <style>
+  .photo {
+    margin: var(--space-4) 0 0;
+  }
+
+  .photo img {
+    width: 100%;
+    border-radius: var(--radius);
+  }
+
+  .photo figcaption {
+    margin-top: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
   .entry + .entry {
     margin-top: var(--space-5);
   }
