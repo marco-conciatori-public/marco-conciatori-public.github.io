@@ -10,7 +10,17 @@ import { LINKS } from '../site';
 const story = await Promise.all(
   (await getCollection('about'))
     .sort((a, b) => a.data.order - b.data.order)
-    .map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+    .map(async (entry) => {
+      // A section's photos sit side by side at the same height: each one gets
+      // a share of the width proportional to its aspect ratio.
+      const ratio = (photo: { src: ImageMetadata }) => photo.src.width / photo.src.height;
+      const total = entry.data.photos.reduce((sum, photo) => sum + ratio(photo), 0);
+      return {
+        entry,
+        Content: (await render(entry)).Content,
+        photos: entry.data.photos.map((photo) => ({ ...photo, ratio: ratio(photo), share: ratio(photo) / total })),
+      };
+    }),
 );
 
 const scholar = LINKS.find((link) => link.label === 'Google Scholar');
@@ -75,24 +85,28 @@ const publications = [
     </header>
 
     {
-      story.map(({ entry, Content }) => (
+      story.map(({ entry, Content, photos }) => (
         <section class="section" aria-labelledby={`${entry.id}-title`}>
           <h2 class="section-title" id={`${entry.id}-title`}>
             {entry.data.title}
           </h2>
           <div class="section-body prose">
             <Content />
-            {entry.data.photos.map((photo) => (
-              <figure class="photo">
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  widths={[640, 960, 1344]}
-                  sizes="(min-width: 56rem) 42rem, 100vw"
-                />
-                <figcaption>{photo.caption}</figcaption>
-              </figure>
-            ))}
+            {photos.length > 0 && (
+              <div class="photos">
+                {photos.map((photo) => (
+                  <figure class="photo" style={`--ratio: ${photo.ratio}`}>
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      widths={[480, 640, 960, 1344]}
+                      sizes={`(min-width: 56rem) ${Math.ceil(42 * photo.share)}rem, (min-width: 40rem) ${Math.ceil(100 * photo.share)}vw, 100vw`}
+                    />
+                    <figcaption>{photo.caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       ))
@@ -167,8 +181,28 @@ const publications = [
 </BaseLayout>
 
 <style>
+  .photos {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
   .photo {
-    margin: var(--space-4) 0 0;
+    flex: var(--ratio) 1 0;
+    min-width: 0;
+    margin: 0;
+  }
+
+  /* On phones, one under the other. */
+  @media (max-width: 40rem) {
+    .photos {
+      flex-direction: column;
+    }
+
+    .photo {
+      flex: none;
+    }
   }
 
   .photo img {
