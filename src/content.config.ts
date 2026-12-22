@@ -42,4 +42,16 @@ const projects = defineCollection({
     }),
 });
 
-export const collections = { projects };
+// The story on the About page: one Markdown file per section in
+// src/content/about/, shown by `order` with `title` as the section's label.
+// A picture goes next to the files and is linked by relative path, so Astro
+// optimises it like any other.
+const about = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/about' }),
+  schema: z.object({
+    title: z.string(),
+    order: z.number(),
+  }),
+});
+
+export const collections = { projects, about };

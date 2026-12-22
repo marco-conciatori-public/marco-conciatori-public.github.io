@@ -1,7 +1,16 @@
 ---
+import { getCollection, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Link from '../components/Link.astro';
 import { LINKS } from '../site';
+
+// The story, from src/content/about/*.md; the record (work, education,
+// publications) follows it.
+const story = await Promise.all(
+  (await getCollection('about'))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
 
 const scholar = LINKS.find((link) => link.label === 'Google Scholar');
 const orcid = LINKS.find((link) => link.label === 'ORCID');
@@ -54,34 +63,28 @@ const publications = [
 ];
 ---
 
-<BaseLayout title="About" description="About Marco Conciatori: background, experience, publications.">
+<BaseLayout
+  title="About"
+  description="About Marco Conciatori: how I got into AI, a PhD on landslides, a stay in Japan, and what I like outside work."
+>
   <div class="container">
     <header class="page-head">
       <h1>About</h1>
+      <p class="lead">How I got into AI, what I've done with it so far, and what else I like.</p>
     </header>
 
-    <section class="section" aria-labelledby="background-title">
-      <h2 class="section-title" id="background-title">Background</h2>
-      <div class="section-body prose">
-      <p>
-        I'm a machine learning engineer at Miningful, based in Parma, Italy. I studied Computer
-        Science at the University of Bologna, focusing on artificial intelligence, then did a PhD at
-        the University of Parma on forecasting landslides with neural networks.
-      </p>
-      <p>
-        Along the way I worked on other machine learning projects: identifying tree species from
-        drone images, during an exchange with Yamagata University in Japan, and counting visitors and
-        wildlife in camera footage for an EU project. They're described on the <a href="/projects/"
-          >projects page</a
-        >.
-      </p>
-      <p>
-        I like robots: outside work I built <a href="/projects/mantis/">Mantis</a>, a small one, to try
-        AI and robotics hands-on. My personal interests are AI and physics, in particular research
-        toward artificial general intelligence.
-      </p>
-      </div>
-    </section>
+    {
+      story.map(({ entry, Content }) => (
+        <section class="section" aria-labelledby={`${entry.id}-title`}>
+          <h2 class="section-title" id={`${entry.id}-title`}>
+            {entry.data.title}
+          </h2>
+          <div class="section-body prose">
+            <Content />
+          </div>
+        </section>
+      ))
+    }
 
     <section class="section" aria-labelledby="experience-title">
       <h2 class="section-title" id="experience-title">Experience</h2>
