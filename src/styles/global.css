@@ -272,6 +272,11 @@ code {
   margin-top: var(--space-1);
 }
 
+/* A picture in a Markdown write-up. */
+.prose img {
+  border-radius: var(--radius);
+}
+
 /* Inline SVG icon (src/components/Icon.astro), sized to the text. */
 .icon {
   width: 1em;
