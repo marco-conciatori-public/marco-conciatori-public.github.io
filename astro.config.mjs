@@ -13,6 +13,9 @@ export default defineConfig({
   integrations: [sitemap()],
   // The dev-only toolbar floats over the page and hides content in previews.
   devToolbar: { enabled: false },
+  // The Python environments under tools/ hold tens of thousands of files: with
+  // them, the dev server's file watcher takes minutes to start.
+  vite: { server: { watch: { ignored: ['**/.venv/**'] } } },
   markdown: {
     // The remark/rehype processor (Astro 7's default is Sätteri, which runs no
     // rehype plugins), so that external links in Markdown (project write-ups)
