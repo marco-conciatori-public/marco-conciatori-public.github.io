@@ -15,6 +15,7 @@ npm-debug.log*
 .env
 .env.production
 
-# Python (tools/tree-map)
+# Python (tools/), and the meshes tools/robot-arm downloads
+tools/robot-arm/input/
 .venv/
 __pycache__/

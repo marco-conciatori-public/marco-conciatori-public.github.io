@@ -1,0 +1,400 @@
+---
+// Interactive demo for Mantis: its arm in 3D, and a pawn to catch twice, first turning one joint at a time (forward
+// kinematics), then moving the gripper (inverse kinematics). At the end, both paths are drawn in the 3D view.
+//
+// The code is in src/demos/robot-arm/ and is loaded, with three.js and the 3D model, only when the demo comes close to
+// the screen. The model is made by tools/robot-arm/export_arm.py.
+import Link from './Link.astro';
+---
+
+<section class="arm-demo" aria-labelledby="arm-demo-title" data-model="/demos/robot-arm/arm.glb">
+  <h2 id="arm-demo-title">Try the arm</h2>
+  <p class="hint">
+    Catch the pawn twice. First turn the joints one by one, as the motors do (forward kinematics). Then say where the
+    gripper should go and let the maths turn the joints (inverse kinematics).
+  </p>
+
+  <div class="layout">
+    <div
+      class="stage"
+      tabindex="0"
+      role="application"
+      aria-label="3D view of the robot arm and the pawn. The keys shown on the controls move the arm; the space bar closes and opens the gripper."
+    >
+      <p class="loading">Loading the arm…</p>
+    </div>
+
+    <div class="panel" hidden>
+      <div class="modes" role="group" aria-label="What the controls move">
+        <button type="button" data-mode="joints" aria-pressed="true">
+          <span class="mode-name">Joint by joint</span>
+          <span class="mode-detail">Forward kinematics</span>
+        </button>
+        <button type="button" data-mode="gripper" aria-pressed="false">
+          <span class="mode-name">Move the gripper</span>
+          <span class="mode-detail">Inverse kinematics</span>
+        </button>
+      </div>
+
+      <div class="axes"></div>
+      <button class="grip" type="button"><span class="grip-label">Close the gripper</span><kbd>Space</kbd></button>
+
+      <div>
+        <p class="readout" aria-hidden="true"></p>
+        <p class="status" role="status"></p>
+      </div>
+
+      <div class="results" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Measure</span></th>
+              <th scope="col" class="joints">Joints</th>
+              <th scope="col" class="gripper">Gripper</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Time</th>
+              <td data-cell="joints-time"></td>
+              <td data-cell="gripper-time"></td>
+            </tr>
+            <tr>
+              <th scope="row">Commands</th>
+              <td data-cell="joints-commands"></td>
+              <td data-cell="gripper-commands"></td>
+            </tr>
+            <tr>
+              <th scope="row">Path length</th>
+              <td data-cell="joints-path"></td>
+              <td data-cell="gripper-path"></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="summary" hidden></p>
+      </div>
+
+      <div class="actions">
+        <button class="next-mode" type="button" hidden></button>
+        <button class="again" type="button">Start again</button>
+        <button class="fresh" type="button">Move the pawn</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript><p>This demo needs JavaScript.</p></noscript>
+  <p class="note">
+    A simulation, not the robot. The arm’s size, the limits of its joints and the maths are Mantis’s own, moved from
+    its Python code to the browser; speeds and contact are simplified. The real arm does both in <Link
+      href="https://marco-conciatori-public.github.io/mantis/movement.html#robotic-arm">these videos</Link
+    >. 3D model of the arm by <Link href="https://www.yahboom.net/">Yahboom</Link>, its maker.
+  </p>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.arm-demo')) {
+    const observer = new IntersectionObserver(
+      async ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        try {
+          const { RobotArmDemo } = await import('../demos/robot-arm/demo.ts');
+          await new RobotArmDemo(root).start();
+        } catch (error) {
+          console.error(error);
+          root.querySelector('.loading')!.textContent = 'The 3D view could not start in this browser.';
+        }
+      },
+      { rootMargin: '600px' },
+    );
+    observer.observe(root);
+  }
+</script>
+
+<style>
+  .arm-demo {
+    /* The two ways, in the panel and as the paths' colours in the 3D view. */
+    --joints: light-dark(#c9540f, #f58a50);
+    --gripper: light-dark(#2468c0, #6fa9f2);
+    --floor-line: light-dark(#c4c4bf, #53575e);
+
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+  }
+
+  .hint {
+    max-width: var(--measure);
+    margin-top: var(--space-2);
+    color: var(--muted);
+  }
+
+  .layout {
+    display: grid;
+    gap: var(--space-4) var(--space-5);
+    margin-top: var(--space-4);
+  }
+
+  @media (min-width: 60rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      align-items: start;
+    }
+  }
+
+  /* ---------- 3D view ---------- */
+
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.15;
+    max-height: 80vh;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    overflow: hidden;
+    cursor: grab;
+  }
+
+  .stage:active {
+    cursor: grabbing;
+  }
+
+  .stage :global(canvas) {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+
+  .ready .loading {
+    display: none;
+  }
+
+  /* ---------- Panel ---------- */
+
+  .panel {
+    display: grid;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .panel[hidden],
+  .panel [hidden] {
+    display: none;
+  }
+
+  /* The rows of controls are made by the script, so their rules are :global(). */
+  .panel :global(button) {
+    font: inherit;
+    color: var(--text);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  .panel :global(button:hover) {
+    border-color: var(--muted);
+  }
+
+  .panel :global(kbd) {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* No keyboard, no key names. */
+  @media (hover: none) {
+    .panel :global(kbd) {
+      display: none;
+    }
+  }
+
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+
+  .panel .modes button {
+    display: grid;
+    padding: 0.5rem 0.65rem;
+    text-align: left;
+    line-height: 1.4;
+    border-left: 3px solid var(--mode);
+  }
+
+  .modes button[data-mode='joints'] {
+    --mode: var(--joints);
+  }
+
+  .modes button[data-mode='gripper'] {
+    --mode: var(--gripper);
+  }
+
+  .panel .modes button[aria-pressed='true'] {
+    border-color: var(--mode);
+    background: var(--tag-bg);
+  }
+
+  .mode-name {
+    font-weight: 600;
+  }
+
+  .mode-detail {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .axes {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+
+  /* As tall with three rows as with four, so the panel doesn't jump between modes. */
+  @media (min-width: 60rem) {
+    .axes {
+      min-height: 11.5rem;
+    }
+  }
+
+  .axes :global(.axis) {
+    display: grid;
+    grid-template-columns: 1fr 4.75rem 1fr;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .axes :global(.axis-name) {
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .panel :global(.hold) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.3rem 0.6rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .panel :global(.hold.active) {
+    border-color: var(--text);
+    background: var(--tag-bg);
+  }
+
+  .panel .grip {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    touch-action: manipulation;
+  }
+
+  .panel .grip:disabled {
+    opacity: 0.45;
+    cursor: default;
+    border-color: var(--line);
+  }
+
+  .readout {
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+
+  .status {
+    margin-top: var(--space-1);
+    min-height: 4.95em; /* three lines */
+  }
+
+  .results table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .results th,
+  .results td {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+  }
+
+  .results th[scope='row'] {
+    text-align: left;
+    font-weight: 400;
+  }
+
+  .results thead th {
+    font-weight: 600;
+  }
+
+  /* The table's head is also the key to the paths: a solid and a dashed line. */
+  .results thead .joints::before,
+  .results thead .gripper::before {
+    content: '';
+    display: inline-block;
+    width: 1.4rem;
+    margin-right: 0.4rem;
+    vertical-align: 0.25em;
+    border-top: 3px solid var(--joints);
+  }
+
+  .results thead .gripper::before {
+    border-top: 3px dashed var(--gripper);
+  }
+
+  .summary {
+    margin-top: var(--space-2);
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .panel .actions button {
+    padding: 0.4rem 0.75rem;
+  }
+
+  .panel .actions .next-mode {
+    flex-basis: 100%;
+    min-height: 2.5rem;
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .panel .actions .next-mode:hover {
+    background: var(--accent-hover);
+  }
+
+  .note {
+    max-width: var(--measure);
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+</style>

@@ -1,0 +1,13 @@
+[project]
+name = "robot-arm"
+version = "0.1.0"
+description = "Exports the 3D model of Mantis's arm for the robot arm demo of the personal site."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fast-simplification",
+    "networkx",
+    "numpy",
+    "pyvista",
+    "scipy",
+    "trimesh",
+]

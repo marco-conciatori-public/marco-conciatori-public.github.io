@@ -15,7 +15,12 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // The Python environments under tools/ hold tens of thousands of files: with
   // them, the dev server's file watcher takes minutes to start.
-  vite: { server: { watch: { ignored: ['**/.venv/**'] } } },
+  vite: {
+    server: { watch: { ignored: ['**/.venv/**'] } },
+    // three.js (the robot arm demo) is one 720 kB file, 180 kB compressed. It
+    // loads only when a visitor gets near the demo, so no warning is needed.
+    build: { chunkSizeWarningLimit: 800 },
+  },
   markdown: {
     // The remark/rehype processor (Astro 7's default is Sätteri, which runs no
     // rehype plugins), so that external links in Markdown (project write-ups)

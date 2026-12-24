@@ -5,6 +5,7 @@ import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Link from '../../components/Link.astro';
+import RobotArmDemo from '../../components/RobotArmDemo.astro';
 import TreeSpeciesDemo from '../../components/TreeSpeciesDemo.astro';
 import { getProjects, projectUrl } from '../../projects';
 
@@ -80,6 +81,8 @@ const hasBody = Boolean(project.body?.trim());
         </div>
       )
     }
+
+    {demo === 'robot-arm' && <RobotArmDemo />}
 
     <nav class="pager" aria-label="Other projects">
       {

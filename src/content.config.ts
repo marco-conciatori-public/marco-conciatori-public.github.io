@@ -21,9 +21,9 @@ const projects = defineCollection({
       // "main" projects are listed with their picture; "side" ones, smaller,
       // under "On the side".
       kind: z.enum(['main', 'side']).default('main'),
-      // An interactive demo shown on the project's page, in place of the
-      // picture (src/pages/projects/[id].astro picks the component).
-      demo: z.enum(['tree-species']).optional(),
+      // An interactive demo shown on the project's page
+      // (src/pages/projects/[id].astro picks the component and its place).
+      demo: z.enum(['tree-species', 'robot-arm']).optional(),
       // Main technologies, shown as small labels.
       stack: z.array(z.string()).default([]),
       // Sort key: lower comes first.

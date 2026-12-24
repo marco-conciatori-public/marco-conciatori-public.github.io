@@ -1,0 +1,40 @@
+# Settings for export_arm.py. Relative paths are relative to this folder.
+
+# Where the site serves the model from.
+output = "../../public/demos/robot-arm/arm.glb"
+
+# The original meshes are downloaded here once (ignored by git).
+input_dir = "input"
+
+# Compresses the model (npm package, run through npx; Node is needed anyway for the site).
+gltfpack = "gltfpack@1.3.0"
+
+# A separate part of a link (a screw, a bracket, a motor's insides) is left out when it is seen in fewer pixels than
+# this, summed over all the views: it is hidden inside the others, or next to it.
+views = 160
+view_px = 1100
+min_part_px = 60000
+
+# Triangles kept per part, by the part's longest side in mm: up to `size`, at most `triangles`.
+budgets = [
+    { size = 4, triangles = 36 },
+    { size = 14, triangles = 110 },
+    { size = 1000, triangles = 1500 },
+]
+
+# Edges sharper than this (degrees) stay sharp when shaded.
+crease_angle = 32
+
+# Yahboom's models of the arm. Neither copy states a licence: credit Yahboom, see docs/demos.md.
+# The stand and the turning base come from the first import in Marco's robot repo; the links and the gripper with
+# moving fingers from the ROSMASTER X3 Plus description, which has the same arm.
+[[sources]]
+url = "https://raw.githubusercontent.com/marco-conciatori-public/yahboom_rdk_x3_robot/2bfac52362735fd5f70e223cb59326f8f802fcd7/sunriseRobot/app_SunriseRobot/urdf/meshes/"
+files = ["base_link.STL", "link1.STL"]
+
+[[sources]]
+url = "https://raw.githubusercontent.com/issaiass/dofbot_ros2/dab4dc7a8ad4d521dea23535a6eca32912ab4b78/yahboomcar_description/meshes/X3plus/visual/"
+files = [
+    "arm_link2.STL", "arm_link3.STL", "arm_link4.STL", "arm_link5.STL",
+    "rlink1.STL", "rlink2.STL", "rlink3.STL", "llink1.STL", "llink2.STL", "llink3.STL",
+]
