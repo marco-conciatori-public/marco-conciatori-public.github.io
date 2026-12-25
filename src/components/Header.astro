@@ -140,4 +140,28 @@ const isCurrent = (href: string) => href !== '/' && path.startsWith(href);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;
   }
+
+  /* Phones: tighter gaps, so that everything stays on one line. */
+  @media (max-width: 27rem) {
+    .bar {
+      column-gap: var(--space-3);
+    }
+
+    ul {
+      gap: var(--space-3);
+    }
+  }
+
+  /* Too narrow for one line: the navigation goes under the name and the switch. */
+  @media (max-width: 24.25rem) {
+    nav {
+      order: 1;
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+
+    ul {
+      gap: var(--space-4);
+    }
+  }
 </style>
