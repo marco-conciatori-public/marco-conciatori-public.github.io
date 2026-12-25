@@ -1,8 +1,8 @@
 // The arm's kinematics: a port of Mantis's own code, physical_accessories/arm_kinematics.py in the robot's repo
 // (https://github.com/marco-conciatori-public/yahboom_rdk_x3_robot), with the same tuning (configs/arm.yaml).
 //
-// One difference: the robot steers a point 73.85 mm past the wrist, where the gripper is mounted. The demo steers the
-// point between the fingertips, 174.55 mm past it, so that "move the gripper" means what a visitor sees.
+// The point it steers is between the fingertips, 174.55 mm past the wrist. The robot's was 10 cm short of them, where the
+// gripper is mounted, until the demo showed that this one is better (2026-12-25).
 //
 // Axes: x = right, y = forward, z = up, in metres, from the bottom of the arm's stand. The four joints are the turn of
 // the base and the pitch of shoulder, elbow and wrist, in radians. At zero the arm stands straight up; a positive pitch
