@@ -70,8 +70,10 @@ const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(
 
 /** Half the gap between the fingers. */
 const halfGap = (grip: number) => Math.max(0, CRANK * Math.sin(grip));
-/** The fingers swing on their cranks, so they reach less far when open. */
+/** The fingers swing on their cranks, so they reach less far when open: about 2 cm. */
 const tipAlong = (grip: number) => GRIP_DISTANCE + FINGER_TIP - CRANK * (1 - Math.cos(grip));
+/** How far they reach once they hold the pawn, whose radius there is about this. */
+const HOLDING_TIP = tipAlong(Math.asin(0.0075 / CRANK));
 
 /** Points of the hand checked for contact: the fingertips first, then the corners of its plate and motor. */
 function contactPoints(q: Joints, grip: number): Vec3[] {
@@ -229,6 +231,8 @@ export class World {
       else if (z > PAWN_HEIGHT - TOP_SLACK && this.distanceToPawn(x, y) < PAWN_RADIUS * 0.8) support = PAWN_HEIGHT;
       least = Math.min(least, z - support);
     }
+    // Room for the open fingers to close: closed, they reach further, toward the floor.
+    for (const aside of [-0.003, 0.003]) least = Math.min(least, handPoint(q, tipAlong(0), aside)[2]);
     return least;
   }
 
@@ -251,17 +255,16 @@ export class World {
   }
 
   /**
-   * How far each finger must stay from the middle to hold the pawn, if the pawn is between the fingertips now; null
-   * if it isn't. The fingers stop on the widest part of the pawn they reach.
+   * How far each finger must stay from the middle to hold the pawn, if the pawn is between the fingers now and they
+   * reach it when they close; null if not. The fingers stop on the widest part of the pawn they reach.
    */
   private widthAtFingers(): number | null {
-    const tip = tipAlong(this.grip);
     const gap = halfGap(this.grip);
     const sin = Math.sin(this.q[0]);
     const cos = Math.cos(this.q[0]);
     let width = 0;
     for (let back = 0; back <= PAD_LENGTH; back += 0.002) {
-      const [x, y, z] = handPoint(this.q, tip - back);
+      const [x, y, z] = handPoint(this.q, HOLDING_TIP - back);
       if (z < 0 || z > PAWN_HEIGHT) continue;
       const dx = this.pawn[0] - x;
       const dy = this.pawn[1] - y;
