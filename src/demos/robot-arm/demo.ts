@@ -130,6 +130,7 @@ export class RobotArmDemo {
   private seconds = 0;
   private commands = 0;
   private held = new Map<string, { axis: number; sign: number }>(); // what is pressed, by key or button
+  private gripInput = ''; // the key or gamepad button that moved the gripper, while it's still pressed
   private pad = [0, 0, 0, 0]; // what a gamepad asks of each axis, from -1 to 1
   private padRested = [false, false, false, false]; // axes seen at rest since the start of the try
   private padPressed: PadState['pressed'] | null = null;
@@ -149,6 +150,8 @@ export class RobotArmDemo {
     speed: HTMLInputElement;
     speedValue: HTMLElement;
     padHelp: HTMLElement;
+    padText: HTMLElement;
+    padMode: HTMLElement;
     readout: HTMLElement;
     status: HTMLElement;
     next: HTMLButtonElement;
@@ -172,6 +175,8 @@ export class RobotArmDemo {
       speed: q('.speed input'),
       speedValue: q('.speed output'),
       padHelp: q('.pad-help'),
+      padText: q('.pad-text'),
+      padMode: q('.pad-mode'),
       readout: q('.readout'),
       status: q('.status'),
       next: q('.next-mode'),
@@ -241,9 +246,13 @@ export class RobotArmDemo {
     this.bindSpeed();
     this.bindGamepad();
     window.addEventListener('keydown', (e) => this.onKey(e));
-    window.addEventListener('keyup', (e) => this.release(e.code));
+    window.addEventListener('keyup', (e) => {
+      this.release(e.code);
+      if (e.code === this.gripInput) this.markGrip('');
+    });
     window.addEventListener('blur', () => {
       this.held.clear();
+      this.markGrip('');
       this.markPressed();
     });
   }
@@ -325,6 +334,7 @@ export class RobotArmDemo {
     const state = readGamepad();
     this.padLoop = state ? requestAnimationFrame(() => this.pollPad()) : 0;
     this.el.padHelp.hidden = !state;
+    this.el.padMode.hidden = !state || state.known;
     const active = state && this.onScreen() ? state : null;
     this.readPadAxes(active);
     this.readPadButtons(active);
@@ -352,10 +362,11 @@ export class RobotArmDemo {
   private readPadButtons(state: PadState | null) {
     const before = this.padPressed;
     this.padPressed = state?.pressed ?? null;
+    if ((this.gripInput === 'l1' || this.gripInput === 'r1') && !state?.pressed[this.gripInput]) this.markGrip('');
     if (!state || !before) return; // what's down when it shows up doesn't count
     const pressed = (button: PadButton) => state.pressed[button] && !before[button];
-    if (pressed('l1') && this.world.closing) this.toggleGrip();
-    if (pressed('r1') && !this.world.closing) this.toggleGrip();
+    if (pressed('l1') && this.world.closing) this.toggleGrip('l1');
+    if (pressed('r1') && !this.world.closing) this.toggleGrip('r1');
     if (pressed('l2')) this.setSpeed(this.speed - SPEED.step);
     if (pressed('r2')) this.setSpeed(this.speed + SPEED.step);
     if (pressed('select')) this.begin(other(this.mode));
@@ -376,7 +387,7 @@ export class RobotArmDemo {
     if (e.code === 'Space') {
       if (focused !== this.el.stage) return; // it presses the focused button
       e.preventDefault();
-      if (!e.repeat) this.toggleGrip();
+      if (!e.repeat) this.toggleGrip(e.code);
       return;
     }
     if (inside && (e.key === '+' || e.key === '-')) {
@@ -469,8 +480,15 @@ export class RobotArmDemo {
     }
   }
 
-  private toggleGrip() {
+  /** Shows the gripper's button as pressed, for as long as this key or gamepad button is; '' for none. */
+  private markGrip(input: string) {
+    this.gripInput = input;
+    this.el.grip.classList.toggle('active', input !== '');
+  }
+
+  private toggleGrip(input = '') {
     if (this.world.caught) return;
+    this.markGrip(input);
     this.world.toggleGrip();
     this.renderGrip();
     this.countCommand();
@@ -501,7 +519,7 @@ export class RobotArmDemo {
 
     for (const button of this.el.modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     this.buildAxes();
-    this.el.padHelp.textContent =
+    this.el.padText.textContent =
       `Gamepad, as on the robot: ${PAD_HELP[mode]}. L1 opens the gripper, R1 closes it. L2 and R2 change the speed. ` +
       'Select changes mode, Start starts again.';
     this.renderGrip();

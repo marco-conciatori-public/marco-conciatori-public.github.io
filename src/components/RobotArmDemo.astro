@@ -47,7 +47,12 @@ import Link from './Link.astro';
         <input id="arm-speed" type="range" min="10" max="100" step="10" value="100" />
         <output for="arm-speed">100%</output>
       </div>
-      <p class="pad-help" role="status" hidden></p>
+      <p class="pad-help" role="status" hidden>
+        <span class="pad-text"></span>
+        <span class="pad-mode" hidden>
+          If the arrows act like the left stick, press the gamepad’s Analog or Mode button.
+        </span>
+      </p>
 
       <div>
         <p class="readout" aria-hidden="true"></p>
@@ -333,7 +338,9 @@ import Link from './Link.astro';
     -webkit-user-select: none;
   }
 
-  .panel :global(.hold.active) {
+  .panel :global(.hold.active),
+  .panel .grip.active,
+  .panel .grip:active:enabled {
     border-color: var(--text);
     background: var(--tag-bg);
   }

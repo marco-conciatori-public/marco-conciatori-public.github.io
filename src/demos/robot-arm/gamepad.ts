@@ -10,6 +10,8 @@ export type PadAxis = 'leftX' | 'leftY' | 'rightX' | 'rightY' | 'arrowX' | 'arro
 export type PadButton = 'l1' | 'r1' | 'l2' | 'r2' | 'select' | 'start';
 
 export interface PadState {
+  /** Whether the browser knows this gamepad's layout. */
+  known: boolean;
   axes: Record<PadAxis, number>;
   pressed: Record<PadButton, boolean>;
 }
@@ -37,6 +39,7 @@ export function readGamepad(): PadState | null {
   else arrows = [Number(down(15)) - Number(down(14)), Number(down(12)) - Number(down(13))];
 
   return {
+    known,
     axes: {
       leftX: axis(0),
       leftY: -axis(1),
