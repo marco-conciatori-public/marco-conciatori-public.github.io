@@ -4,6 +4,7 @@ tagline: Counting visitors (people, bikes, cars) and wildlife in park camera foo
 summary: Computer vision software for the EU project HUMANITA that counts visitors (people, bicycles, cars) and wildlife in camera footage from protected areas. The counts go to the project's central database, where they feed an analysis of tourism's environmental impact.
 stack: [Python, YOLO, OpenCV]
 order: 4
+demo: visitor-counting
 links:
   site: https://www.interreg-central.eu/projects/humanita/
   code: https://github.com/marco-conciatori-public/video_object_count

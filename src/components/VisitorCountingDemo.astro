@@ -1,0 +1,435 @@
+---
+// Interactive demo for the visitor counting project: a clip with what the detector saw drawn on it, and a line to place
+// that counts what gets to it.
+//
+// The code is in src/demos/visitor-counting/ and is loaded, with the first clip, only when the demo comes close to the
+// screen. The clips and the detections are made by tools/visitor-counting/export_clips.py, into
+// public/demos/visitor-counting/.
+---
+
+<section class="count-demo" aria-labelledby="count-demo-title" data-base="/demos/visitor-counting/">
+  <h2 id="count-demo-title">Place the line</h2>
+  <p class="hint">
+    Drag the white line, or its ends, to where you would count. Each object counts once, when the centre of its box
+    gets to the light strip around the line; its box then turns thick.
+  </p>
+
+  <div class="layout">
+    <div class="view">
+      <div class="stage">
+        <p class="loading">Loading the clip…</p>
+        <video muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video>
+        <canvas aria-hidden="true"></canvas>
+        <button class="end" type="button" data-end="a" aria-label="First end of the counting line: the arrow keys move it"
+        ></button>
+        <button class="end" type="button" data-end="b" aria-label="Second end of the counting line: the arrow keys move it"
+        ></button>
+      </div>
+      <div class="transport" hidden>
+        <button class="play" type="button" aria-label="Play">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path class="to-play" d="M4 2.5v11l9-5.5z"></path>
+            <path class="to-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"></path>
+          </svg>
+        </button>
+        <div class="time">
+          <div class="marks" aria-hidden="true"></div>
+          <input class="seek" type="range" min="0" step="1" value="0" aria-label="Position in the clip" />
+        </div>
+      </div>
+      <p class="credit"></p>
+    </div>
+
+    <div class="panel" hidden>
+      <div class="field">
+        <p id="count-demo-clip">Clip</p>
+        <div class="choices clips" role="group" aria-labelledby="count-demo-clip"></div>
+      </div>
+      <div class="field">
+        <p id="count-demo-confidence">The detector must be at least this sure</p>
+        <div class="choices confidences" role="group" aria-labelledby="count-demo-confidence"></div>
+      </div>
+
+      <div>
+        <table>
+          <caption>Counted so far</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">What</span></th>
+              <th scope="col">
+                <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"></path></svg>
+                <span class="sr-only">Across the line one way</span>
+              </th>
+              <th scope="col">
+                <svg class="arrow back" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"></path></svg>
+                <span class="sr-only">The other way</span>
+              </th>
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="whole" role="status"></p>
+      </div>
+      <button class="reset" type="button">Put the line back</button>
+    </div>
+  </div>
+
+  <noscript><p>This demo needs JavaScript.</p></noscript>
+  <div class="note">
+    <p>
+      Try a spot where people pass behind something. When the software loses sight of someone and finds them again, it
+      takes them for somebody new, so a line there counts them twice. Where the line goes matters as much as the
+      detector.
+    </p>
+    <p>
+      These are public clips, not the parks’ footage; faces are blurred. The detections were computed beforehand with
+      the project’s detector (YOLOv9e, which had to be at least 75% sure there) and its tracker. The counting rule is
+      the project’s own, moved from Python to the browser, where it runs again each time you move the line.
+    </p>
+  </div>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.count-demo')) {
+    const observer = new IntersectionObserver(
+      async ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        try {
+          const { VisitorCountingDemo } = await import('../demos/visitor-counting/demo.ts');
+          await new VisitorCountingDemo(root).start();
+        } catch (error) {
+          console.error(error);
+          root.querySelector('.loading')!.textContent = 'The demo could not start in this browser.';
+        }
+      },
+      { rootMargin: '600px' },
+    );
+    observer.observe(root);
+  }
+</script>
+
+<style>
+  .count-demo {
+    /* One colour per group (people, bicycles, cars, motorcycles, animals): bright, since they are drawn on video. */
+    --group-0: #7cc4ff;
+    --group-1: #ffb454;
+    --group-2: #8fe07f;
+    --group-3: #f59bd0;
+    --group-4: #ffd94a;
+
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+  }
+
+  .hint {
+    max-width: var(--measure);
+    margin-top: var(--space-2);
+    color: var(--muted);
+  }
+
+  .layout {
+    display: grid;
+    gap: var(--space-4) var(--space-5);
+    margin-top: var(--space-4);
+  }
+
+  @media (min-width: 60rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 17rem;
+      align-items: start;
+    }
+  }
+
+  /* ---------- Video ---------- */
+
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    overflow: hidden;
+    cursor: crosshair;
+    /* a finger moving up or down on the video scrolls the page; on the line's ends it doesn't */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .stage:global(.on-line) {
+    cursor: move;
+  }
+
+  .stage video,
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+
+  .ready .loading,
+  .count-demo:not(.ready) .end {
+    display: none;
+  }
+
+  /* An end of the line: a small dot in an area large enough for a finger. */
+  .end {
+    position: absolute;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -1.375rem 0 0 -1.375rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .end:active {
+    cursor: grabbing;
+  }
+
+  .end::before {
+    content: '';
+    position: absolute;
+    inset: 0.8rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #141517;
+    box-shadow: 0 0 0 1.5px #fff;
+  }
+
+  .end:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -4px;
+    border-radius: 50%;
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .transport[hidden] {
+    display: none;
+  }
+
+  button {
+    font: inherit;
+    color: var(--text);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  button:not(.end):hover {
+    border-color: var(--muted);
+  }
+
+  .play {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    padding: 0;
+  }
+
+  .play svg {
+    width: 1rem;
+    height: 1rem;
+    fill: currentColor;
+  }
+
+  .play .to-pause,
+  .play:global(.playing) .to-play {
+    display: none;
+  }
+
+  .play:global(.playing) .to-pause {
+    display: inline;
+  }
+
+  .time {
+    position: relative;
+    flex: 1;
+    padding-top: 0.6rem;
+  }
+
+  .seek {
+    display: block;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* When each object is counted, above the slider. The margin is half the slider's thumb. */
+  .marks {
+    position: absolute;
+    top: 0;
+    left: 8px;
+    right: 8px;
+    height: 0.6rem;
+  }
+
+  .marks :global(span) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 1px;
+    box-shadow: 0 0 0 1px light-dark(rgb(20 21 23 / 0.55), transparent);
+  }
+
+  .credit {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  /* ---------- Panel ---------- */
+
+  .panel {
+    display: grid;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  .field p {
+    margin-bottom: var(--space-1);
+    color: var(--muted);
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* These buttons and the table's rows are made by the script, so their rules are :global(). */
+  .choices :global(button) {
+    font: inherit;
+    flex: 1 0 auto;
+    min-height: 2.5rem;
+    padding: 0.3rem 0.75rem;
+    color: var(--text);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  .choices :global(button:hover) {
+    border-color: var(--muted);
+  }
+
+  .choices :global(button[aria-pressed='true']) {
+    border-color: var(--accent);
+    background: var(--tag-bg);
+    font-weight: 600;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  caption {
+    text-align: left;
+    color: var(--muted);
+  }
+
+  table :global(th),
+  table :global(td) {
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    font-weight: 400;
+  }
+
+  table :global(td) {
+    width: 3.25rem;
+    font-family: var(--font-mono);
+  }
+
+  table :global(th[scope='row']) {
+    text-align: left;
+  }
+
+  table :global(th[scope='row'])::before {
+    content: '';
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.5rem;
+    border-radius: 2px;
+    background: var(--group);
+    box-shadow: 0 0 0 1px light-dark(rgb(20 21 23 / 0.45), transparent);
+  }
+
+  table :global(.total) {
+    font-weight: 600;
+  }
+
+  .arrow {
+    width: 1rem;
+    height: 1rem;
+    vertical-align: -0.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: rotate(var(--across, 0rad));
+  }
+
+  .arrow.back {
+    transform: rotate(calc(var(--across, 0rad) + 180deg));
+  }
+
+  .whole {
+    margin-top: var(--space-2);
+    min-height: 3.3em; /* two lines */
+  }
+
+  .reset {
+    justify-self: start;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .note {
+    max-width: var(--measure);
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+</style>

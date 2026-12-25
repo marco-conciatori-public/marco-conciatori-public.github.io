@@ -7,6 +7,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Link from '../../components/Link.astro';
 import RobotArmDemo from '../../components/RobotArmDemo.astro';
 import TreeSpeciesDemo from '../../components/TreeSpeciesDemo.astro';
+import VisitorCountingDemo from '../../components/VisitorCountingDemo.astro';
 import { getProjects, projectUrl } from '../../projects';
 
 export const getStaticPaths = (async () => {
@@ -83,6 +84,7 @@ const hasBody = Boolean(project.body?.trim());
     }
 
     {demo === 'robot-arm' && <RobotArmDemo />}
+    {demo === 'visitor-counting' && <VisitorCountingDemo />}
 
     <nav class="pager" aria-label="Other projects">
       {
