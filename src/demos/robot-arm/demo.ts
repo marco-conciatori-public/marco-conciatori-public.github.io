@@ -2,6 +2,7 @@
 // its 3D view. The visitor catches the pawn twice, once turning the joints and once moving the gripper; the
 // fingertips' path of each try is kept in memory, and both are drawn at the end. Nothing is stored or sent.
 
+import { readGamepad, type PadAxis, type PadButton, type PadState } from './gamepad.ts';
 import type { Vec3 } from './kinematics.ts';
 import { ArmScene } from './scene.ts';
 import { pathLength, randomSpot, World, type Mode } from './world.ts';
@@ -10,6 +11,7 @@ interface Run {
   seconds: number;
   commands: number;
   path: Vec3[];
+  speeds: Set<number>; // the speed settings used, in percent
 }
 
 interface Side {
@@ -79,6 +81,32 @@ const AXES: Record<Mode, Axis[]> = {
   ],
 };
 
+// The same axes on a gamepad, laid out as on the robot (controllers/bindings.py), directions included: pushing the
+// right stick up moves the gripper down, the up arrow bends the elbow down, the left arrow lifts the wrist.
+const PAD_AXES: Record<Mode, { input: PadAxis; sign: 1 | -1 }[]> = {
+  joints: [
+    { input: 'leftX', sign: -1 },
+    { input: 'leftY', sign: -1 },
+    { input: 'arrowY', sign: -1 },
+    { input: 'arrowX', sign: -1 },
+  ],
+  gripper: [
+    { input: 'leftX', sign: 1 },
+    { input: 'leftY', sign: 1 },
+    { input: 'rightY', sign: -1 },
+  ],
+};
+const PAD_HELP: Record<Mode, string> = {
+  joints: 'left stick for the base and the shoulder, arrows for the elbow and the wrist',
+  gripper: 'left stick for sideways and reach, right stick for the height (push it up to go down)',
+};
+// A stick counts as pushed past the first value, and as let go under the second.
+const STICK_PUSHED = 0.22;
+const STICK_LET_GO = 0.15;
+
+// Speed setting in percent, with the robot's range and step. At 100 the gripper moves as fast as the robot's can.
+const SPEED = { least: 10, most: 100, step: 10 };
+
 const ZOOM_STEP = 1.3; // of a button or a key
 const WHEEL_ZOOM = 0.0015; // per pixel of scrolling
 const WHEEL_LINE = 33; // pixels, for browsers that count the wheel in lines
@@ -102,6 +130,12 @@ export class RobotArmDemo {
   private seconds = 0;
   private commands = 0;
   private held = new Map<string, { axis: number; sign: number }>(); // what is pressed, by key or button
+  private pad = [0, 0, 0, 0]; // what a gamepad asks of each axis, from -1 to 1
+  private padRested = [false, false, false, false]; // axes seen at rest since the start of the try
+  private padPressed: PadState['pressed'] | null = null;
+  private padLoop = 0;
+  private speed = SPEED.most;
+  private speeds = new Set<number>();
   private loop = 0;
   private lastTime = 0;
 
@@ -112,6 +146,9 @@ export class RobotArmDemo {
     modes: HTMLButtonElement[];
     grip: HTMLButtonElement;
     gripLabel: HTMLElement;
+    speed: HTMLInputElement;
+    speedValue: HTMLElement;
+    padHelp: HTMLElement;
     readout: HTMLElement;
     status: HTMLElement;
     next: HTMLButtonElement;
@@ -132,6 +169,9 @@ export class RobotArmDemo {
       modes: [...root.querySelectorAll<HTMLButtonElement>('button[data-mode]')],
       grip: q('.grip'),
       gripLabel: q('.grip-label'),
+      speed: q('.speed input'),
+      speedValue: q('.speed output'),
+      padHelp: q('.pad-help'),
       readout: q('.readout'),
       status: q('.status'),
       next: q('.next-mode'),
@@ -198,6 +238,8 @@ export class RobotArmDemo {
     el.stage.addEventListener('pointerdown', () => el.stage.focus({ preventScroll: true }));
 
     this.bindZoom();
+    this.bindSpeed();
+    this.bindGamepad();
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => {
@@ -254,6 +296,74 @@ export class RobotArmDemo {
     );
   }
 
+  private bindSpeed() {
+    const { speed, stage } = this.el;
+    speed.addEventListener('input', () => this.setSpeed(speed.valueAsNumber));
+    speed.addEventListener('pointerup', () => stage.focus({ preventScroll: true })); // the arrows move the arm again
+    this.setSpeed(this.speed);
+  }
+
+  private setSpeed(percent: number) {
+    this.speed = Math.min(SPEED.most, Math.max(SPEED.least, percent));
+    this.el.speed.value = String(this.speed);
+    this.el.speed.setAttribute('aria-valuetext', `${this.speed}%`);
+    this.el.speedValue.textContent = `${this.speed}%`;
+  }
+
+  // ---------- Gamepad ----------
+
+  /** A gamepad sends no events for its sticks and buttons: while there is one, it's read at every frame. */
+  private bindGamepad() {
+    const watch = () => {
+      this.padLoop ||= requestAnimationFrame(() => this.pollPad());
+    };
+    window.addEventListener('gamepadconnected', watch);
+    watch(); // it may have been in use before the demo loaded
+  }
+
+  private pollPad() {
+    const state = readGamepad();
+    this.padLoop = state ? requestAnimationFrame(() => this.pollPad()) : 0;
+    this.el.padHelp.hidden = !state;
+    const active = state && this.onScreen() ? state : null;
+    this.readPadAxes(active);
+    this.readPadButtons(active);
+  }
+
+  private readPadAxes(state: PadState | null) {
+    const axes = PAD_AXES[this.mode];
+    const before = this.pad;
+    this.pad = before.map((last, i) => {
+      if (!state || !axes[i] || this.world.caught) return 0;
+      const push = state.axes[axes[i].input] * axes[i].sign;
+      const size = Math.abs(push);
+      if (size < STICK_LET_GO) this.padRested[i] = true;
+      if (!this.padRested[i] || size < (last ? STICK_LET_GO : STICK_PUSHED)) return 0;
+      return (Math.sign(push) * (size - STICK_LET_GO)) / (1 - STICK_LET_GO);
+    });
+    const directions = this.pad.map(Math.sign);
+    if (directions.every((direction, i) => direction === Math.sign(before[i]))) return;
+    this.markPressed();
+    directions.forEach((direction, i) => {
+      if (direction && direction !== Math.sign(before[i])) this.countCommand();
+    });
+  }
+
+  private readPadButtons(state: PadState | null) {
+    const before = this.padPressed;
+    this.padPressed = state?.pressed ?? null;
+    if (!state || !before) return; // what's down when it shows up doesn't count
+    const pressed = (button: PadButton) => state.pressed[button] && !before[button];
+    if (pressed('l1') && this.world.closing) this.toggleGrip();
+    if (pressed('r1') && !this.world.closing) this.toggleGrip();
+    if (pressed('l2')) this.setSpeed(this.speed - SPEED.step);
+    if (pressed('r2')) this.setSpeed(this.speed + SPEED.step);
+    if (pressed('select')) this.begin(other(this.mode));
+    else if (pressed('start')) this.begin(this.mode);
+  }
+
+  // ---------- Keyboard and buttons ----------
+
   private onKey(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const focused = document.activeElement;
@@ -274,6 +384,7 @@ export class RobotArmDemo {
       this.scene.zoomBy(e.key === '+' ? ZOOM_STEP : 1 / ZOOM_STEP);
       return;
     }
+    if (focused === this.el.speed && e.code.startsWith('Arrow')) return; // they move the bar
     for (const [axis, { sides }] of AXES[this.mode].entries()) {
       const side = sides.find(({ keys }) => keys.includes(e.code));
       if (!side) continue;
@@ -352,6 +463,7 @@ export class RobotArmDemo {
 
   private markPressed() {
     const active = new Set([...this.held.values()].map(({ axis, sign }) => inputId(axis, sign)));
+    for (const [axis, push] of this.pad.entries()) if (push) active.add(inputId(axis, Math.sign(push)));
     for (const button of this.el.axes.querySelectorAll<HTMLElement>('.hold')) {
       button.classList.toggle('active', active.has(button.dataset.input!));
     }
@@ -380,12 +492,18 @@ export class RobotArmDemo {
     cancelAnimationFrame(this.loop);
     this.loop = 0;
     this.held.clear();
+    this.pad = [0, 0, 0, 0];
+    this.padRested = [false, false, false, false]; // a stick still pushed from the last try must be let go first
+    this.speeds = new Set();
     this.seconds = 0;
     this.commands = 0;
     this.world.reset(this.spot);
 
     for (const button of this.el.modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     this.buildAxes();
+    this.el.padHelp.textContent =
+      `Gamepad, as on the robot: ${PAD_HELP[mode]}. L1 opens the gripper, R1 closes it. L2 and R2 change the speed. ` +
+      'Select changes mode, Start starts again.';
     this.renderGrip();
     this.renderReadout();
     this.renderResults();
@@ -401,7 +519,8 @@ export class RobotArmDemo {
   }
 
   private tick(time: number) {
-    const busy = this.held.size > 0 || this.world.moving;
+    const asked = this.held.size > 0 || this.pad.some((push) => push !== 0);
+    const busy = asked || this.world.moving;
     if (!busy && !this.onScreen()) {
       this.loop = 0; // the visitor is reading elsewhere: the clock waits for the next command
       return;
@@ -409,11 +528,13 @@ export class RobotArmDemo {
     const elapsed = Math.min(0.1, Math.max(0, (time - this.lastTime) / 1000));
     this.lastTime = time;
     this.seconds += elapsed;
-    const command = [0, 0, 0, 0];
-    for (const { axis, sign } of this.held.values()) command[axis] += sign;
+    const total = [...this.pad];
+    for (const { axis, sign } of this.held.values()) total[axis] += sign;
+    const command = total.map((push) => (Math.min(1, Math.max(-1, push)) * this.speed) / 100);
+    if (asked) this.speeds.add(this.speed);
     // Small steps, whatever the screen's rate, so the fingers can't jump through the pawn.
     const steps = Math.max(1, Math.ceil(elapsed / 0.008));
-    for (let i = 0; i < steps; i++) this.world.step(this.mode, command.map(Math.sign), elapsed / steps);
+    for (let i = 0; i < steps; i++) this.world.step(this.mode, command, elapsed / steps);
     if (busy) this.scene.update(this.world);
     this.renderReadout();
 
@@ -432,8 +553,10 @@ export class RobotArmDemo {
 
   private finish() {
     this.held.clear();
+    this.pad = [0, 0, 0, 0];
     this.markPressed();
-    this.runs[this.mode] = { seconds: this.seconds, commands: this.commands, path: this.world.path };
+    const { seconds, commands, speeds } = this;
+    this.runs[this.mode] = { seconds, commands, speeds, path: this.world.path };
     const { grip, next, again } = this.el;
     const hadFocus = document.activeElement === grip;
     this.renderGrip();
@@ -493,7 +616,10 @@ export class RobotArmDemo {
     const path = this.runs[this.mode]?.path;
     if (path && done.length === 2) {
       const straight = pathLength([path[0], path[path.length - 1]]);
-      summary.textContent = `The straight line from start to pawn is ${centimetres(straight)}.`;
+      const speeds = new Set(MODES.flatMap((mode) => [...this.runs[mode]!.speeds]));
+      summary.textContent =
+        `The straight line from start to pawn is ${centimetres(straight)}.` +
+        (speeds.size > 1 ? ' The speed wasn’t always the same, so the times don’t compare directly.' : '');
     }
   }
 }

@@ -42,6 +42,12 @@ import Link from './Link.astro';
 
       <div class="axes"></div>
       <button class="grip" type="button"><span class="grip-label">Close the gripper</span><kbd>Space</kbd></button>
+      <div class="speed">
+        <label for="arm-speed">Speed</label>
+        <input id="arm-speed" type="range" min="10" max="100" step="10" value="100" />
+        <output for="arm-speed">100%</output>
+      </div>
+      <p class="pad-help" role="status" hidden></p>
 
       <div>
         <p class="readout" aria-hidden="true"></p>
@@ -347,6 +353,30 @@ import Link from './Link.astro';
     opacity: 0.45;
     cursor: default;
     border-color: var(--line);
+  }
+
+  .speed {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--muted);
+  }
+
+  .speed input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .speed output {
+    font-family: var(--font-mono);
+    text-align: right;
+  }
+
+  .pad-help {
+    color: var(--muted);
   }
 
   .readout {
