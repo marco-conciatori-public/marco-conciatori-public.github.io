@@ -20,6 +20,9 @@ type ButtonOrder = Record<PadButton, number>;
 const USUAL_ORDER: ButtonOrder = { l1: 4, r1: 5, l2: 6, r2: 7, select: 8, start: 9 };
 const MANTIS_ORDER: ButtonOrder = { l1: 6, r1: 7, l2: 8, r2: 9, select: 10, start: 11 };
 const MANTIS_BUTTONS = 15; // gamepads with that order have at least this many, unused ones included
+// The cabled gamepad that came with Mantis's arm, by its USB numbers, which browsers put in the name. It sends the
+// right stick's two axes in the other order (recorded in Chrome on Windows). Only its analog mode has a right stick.
+const RIGHT_STICK_SWAPPED = /0810\D+0001/;
 
 /** The gamepad used last, or null if there is none. */
 export function readGamepad(): PadState | null {
@@ -33,6 +36,9 @@ export function readGamepad(): PadState | null {
   // Chrome on Windows gives each kind of axis a fixed place, up to the arrows in the tenth.
   const fixedPlaces = !known && pad.axes.length >= 10;
 
+  let [rightX, rightY] = fixedPlaces ? [2, 5] : [2, 3];
+  if (!known && RIGHT_STICK_SWAPPED.test(pad.id)) [rightX, rightY] = [rightY, rightX];
+
   let arrows: [number, number];
   if (fixedPlaces) arrows = hatDirection(pad.axes[9]);
   else if (!known && pad.axes.length >= 8) arrows = [axis(6), -axis(7)];
@@ -43,8 +49,8 @@ export function readGamepad(): PadState | null {
     axes: {
       leftX: axis(0),
       leftY: -axis(1),
-      rightX: axis(2),
-      rightY: -axis(fixedPlaces ? 5 : 3),
+      rightX: axis(rightX),
+      rightY: -axis(rightY),
       arrowX: arrows[0],
       arrowY: arrows[1],
     },
