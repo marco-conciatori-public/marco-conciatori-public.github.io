@@ -66,6 +66,7 @@ const ALWAYS_SHOWN = [
 ] satisfies Vec3[];
 const VIEW_MARGIN = 1.14;
 const VIEW_EASE = 0.18; // seconds
+const ZOOM_RANGE = [0.6, 3.5]; // 1 shows everything the view must show
 const VIEW_GRID = 0.01; // metres: of the points the arm goes through, one per cell is enough
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -99,6 +100,8 @@ export class ArmScene {
 
   private shown = new Map<string, Vector3>();
   private shadows = new ShadowMaterial();
+  private grip = new Vector3();
+  private zoom = 1;
   private viewTarget = new Vector3();
   private viewDistance = 1;
   private frame = 0;
@@ -204,19 +207,40 @@ export class ArmScene {
     this.pawn.position.set(...world.pawn);
 
     const [x, y, z] = gripPoint(world.q);
+    this.grip.set(x, y, z);
     this.show([[x, y, z], handPoint(world.q, 0)]);
+    this.fitView();
     const ends = this.plumb.geometry.getAttribute('position');
     ends.setXYZ(0, x, y, z);
     ends.setXYZ(1, x, y, 0);
     ends.needsUpdate = true;
     this.plumbMark.position.set(x, y, 0.0006);
-    this.requestRender();
   }
 
-  /** Back to the usual view, keeping the side the visitor looks from. */
+  /** Back to the usual view, keeping the visitor's zoom and the side they look from. */
   resetView() {
     this.shown.clear();
     this.show(ALWAYS_SHOWN);
+    this.fitView();
+  }
+
+  /** Zooms in (factor above 1) or out. False when it's already at the limit. */
+  zoomBy(factor: number): boolean {
+    const [least, most] = ZOOM_RANGE;
+    const zoom = Math.min(most, Math.max(least, this.zoom * factor));
+    if (zoom === this.zoom) return false;
+    this.zoom = zoom;
+    this.fitView();
+    return true;
+  }
+
+  resetZoom() {
+    this.zoomBy(1 / this.zoom);
+  }
+
+  /** Whether dragging turns the view. */
+  allowTurning(allowed: boolean) {
+    this.orbit.enableRotate = allowed;
   }
 
   /** The line from between the fingertips down to the floor. */
@@ -245,12 +269,15 @@ export class ArmScene {
         }),
       );
       line.computeLineDistances();
-      const start = new Mesh(new SphereGeometry(0.0032, 20, 14), new MeshBasicMaterial({ color: colour, toneMapped: false }));
+      const start = new Mesh(
+        new SphereGeometry(0.0032, 20, 14),
+        new MeshBasicMaterial({ color: colour, toneMapped: false }),
+      );
       start.position.set(...points[0]);
       this.paths.add(line, start);
       this.show(points);
     }
-    this.requestRender();
+    this.fitView();
   }
 
   private resize() {
@@ -266,17 +293,18 @@ export class ArmScene {
 
   // ---------- View ----------
 
-  /** From now on, keeps these points in the view. */
+  /** From the next fitView() on, keeps these points in the view. */
   private show(points: Vec3[]) {
-    const before = this.shown.size;
     for (const point of points) {
       const cell = point.map((v) => Math.round(v / VIEW_GRID)).join();
       if (!this.shown.has(cell)) this.shown.set(cell, new Vector3(...point));
     }
-    if (this.shown.size > before) this.fitView();
   }
 
-  /** Where the camera must look, and from how far, to show all the points from the side it's on now. */
+  /**
+   * Where the camera must look, and from how far, to show all the points from the side it's on now. Zoomed in, it
+   * looks closer to the gripper the closer it gets.
+   */
   private fitView() {
     const back = this.camera.position.clone().sub(this.orbit.target).normalize();
     const right = new Vector3().crossVectors(this.camera.up, back).normalize();
@@ -289,7 +317,7 @@ export class ArmScene {
     const centre = [right, up, back].map(middle);
     const tall = Math.tan((this.camera.fov * Math.PI) / 360) / VIEW_MARGIN;
     const wide = tall * this.camera.aspect;
-    this.viewDistance = Math.max(
+    const fitDistance = Math.max(
       ...shown.map(
         (point) =>
           point.dot(back) -
@@ -301,7 +329,9 @@ export class ArmScene {
       .set(0, 0, 0)
       .addScaledVector(right, centre[0])
       .addScaledVector(up, centre[1])
-      .addScaledVector(back, centre[2]);
+      .addScaledVector(back, centre[2])
+      .lerp(this.grip, Math.max(0, 1 - 1 / this.zoom ** 2));
+    this.viewDistance = fitDistance / this.zoom;
     this.requestRender();
   }
 

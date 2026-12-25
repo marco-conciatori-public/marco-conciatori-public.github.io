@@ -22,6 +22,10 @@ import Link from './Link.astro';
       aria-label="3D view of the robot arm and the pawn. The keys shown on the controls move the arm; the space bar closes and opens the gripper."
     >
       <p class="loading">Loading the arm…</p>
+      <div class="zoom">
+        <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button>
+      </div>
     </div>
 
     <div class="panel" hidden>
@@ -179,6 +183,35 @@ import Link from './Link.astro';
 
   .ready .loading {
     display: none;
+  }
+
+  .zoom {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    z-index: 1; /* above the canvas, which comes later */
+    display: none;
+    gap: var(--space-1);
+  }
+
+  .ready .zoom {
+    display: grid;
+  }
+
+  .zoom button {
+    width: 2.25rem;
+    height: 2.25rem;
+    font: 500 1.15rem/1 var(--font-mono);
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .zoom button:hover {
+    border-color: var(--muted);
   }
 
   /* ---------- Panel ---------- */

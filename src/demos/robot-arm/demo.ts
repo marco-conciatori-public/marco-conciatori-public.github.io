@@ -79,6 +79,11 @@ const AXES: Record<Mode, Axis[]> = {
   ],
 };
 
+const ZOOM_STEP = 1.3; // of a button or a key
+const WHEEL_ZOOM = 0.0015; // per pixel of scrolling
+const WHEEL_LINE = 33; // pixels, for browsers that count the wheel in lines
+const WHEEL_PAUSE = 400; // milliseconds without the wheel that end one movement of it
+
 const MODES: Mode[] = ['joints', 'gripper'];
 const other = (mode: Mode): Mode => (mode === 'joints' ? 'gripper' : 'joints');
 const centimetres = (metres: number) => `${Math.round(metres * 100)} cm`;
@@ -192,12 +197,61 @@ export class RobotArmDemo {
     });
     el.stage.addEventListener('pointerdown', () => el.stage.focus({ preventScroll: true }));
 
+    this.bindZoom();
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => {
       this.held.clear();
       this.markPressed();
     });
+  }
+
+  private bindZoom() {
+    const { stage } = this.el;
+    for (const button of stage.querySelectorAll<HTMLButtonElement>('button[data-zoom]')) {
+      button.addEventListener('click', (e) => {
+        this.scene.zoomBy(button.dataset.zoom === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP);
+        if (e.detail > 0) stage.focus({ preventScroll: true }); // clicked, not pressed by key: space grips again
+      });
+    }
+    // The wheel zooms only once the visitor is using the demo: otherwise the view would catch everyone who's just
+    // scrolling down the page. At the limits it scrolls the page again, but not in the middle of a movement that was
+    // zooming, or the page would jump away. With Ctrl it's a pinch on a touchpad.
+    let lastZoom = -Infinity;
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey && !this.root.contains(document.activeElement)) return;
+        const pixels = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1);
+        const speed = e.ctrlKey ? WHEEL_ZOOM * 5 : WHEEL_ZOOM; // a pinch comes in small steps
+        const zoomed = this.scene.zoomBy(Math.exp(-pixels * speed));
+        if (!zoomed && !e.ctrlKey && e.timeStamp - lastZoom > WHEEL_PAUSE) return;
+        lastZoom = e.timeStamp;
+        e.preventDefault();
+      },
+      { passive: false },
+    );
+    // Two fingers on a touch screen zoom, and one turns the view.
+    let spread = 0;
+    const measure = ([a, b]: TouchList) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const onFingers = ({ touches }: TouchEvent) => {
+      this.scene.allowTurning(touches.length < 2);
+      if (touches.length === 2) spread = measure(touches);
+    };
+    for (const change of ['touchstart', 'touchend', 'touchcancel'] as const) {
+      stage.addEventListener(change, onFingers, { passive: true });
+    }
+    stage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length !== 2) return;
+        e.preventDefault();
+        const now = measure(e.touches);
+        if (spread > 0) this.scene.zoomBy(now / spread);
+        spread = now;
+      },
+      { passive: false },
+    );
   }
 
   private onKey(e: KeyboardEvent) {
@@ -213,6 +267,11 @@ export class RobotArmDemo {
       if (focused !== this.el.stage) return; // it presses the focused button
       e.preventDefault();
       if (!e.repeat) this.toggleGrip();
+      return;
+    }
+    if (inside && (e.key === '+' || e.key === '-')) {
+      e.preventDefault();
+      this.scene.zoomBy(e.key === '+' ? ZOOM_STEP : 1 / ZOOM_STEP);
       return;
     }
     for (const [axis, { sides }] of AXES[this.mode].entries()) {
@@ -381,6 +440,7 @@ export class RobotArmDemo {
     this.renderResults();
     if (hadFocus) (next.hidden ? again : next).focus({ preventScroll: true }); // the grip button is off now
     this.scene.showPlumb(false);
+    this.scene.resetZoom(); // to show the whole paths
     this.drawPaths();
     const caught = `Caught in ${this.seconds.toFixed(1)} seconds with ${plural(this.commands, 'command')}.`;
     this.say(

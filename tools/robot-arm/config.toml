@@ -25,7 +25,7 @@ budgets = [
 # Edges sharper than this (degrees) stay sharp when shaded.
 crease_angle = 32
 
-# Yahboom's models of the arm. Neither copy states a licence: credit Yahboom, see docs/demos.md.
+# Yahboom's models of the arm. Neither copy states a licence; for Yahboom's permission see docs/demos.md.
 # The stand and the turning base come from the first import in Marco's robot repo; the links and the gripper with
 # moving fingers from the ROSMASTER X3 Plus description, which has the same arm.
 [[sources]]
