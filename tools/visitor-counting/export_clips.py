@@ -272,7 +272,7 @@ def main():
     shown = ('name', 'label', 'about', 'groups', 'line', 'author', 'source', 'licence', 'licence_url', 'changes')
     dump(
         {
-            'groups': [{'one': g['one'], 'many': g['many']} for g in config['groups']],
+            'groups': config['groups'],
             'confidences': config['confidences'],
             'line_distance': config['line_distance'],
             'clips': [{key: clip[key] for key in shown if key in clip} for clip in config['clips']],

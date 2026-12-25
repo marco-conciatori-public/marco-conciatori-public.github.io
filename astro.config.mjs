@@ -20,6 +20,8 @@ export default defineConfig({
     // three.js (the robot arm demo) is one 720 kB file, 180 kB compressed. It
     // loads only when a visitor gets near the demo, so no warning is needed.
     build: { chunkSizeWarningLimit: 800 },
+    // The visitor counting demo's detector runs in a worker that loads its library with import().
+    worker: { format: 'es' },
   },
   markdown: {
     // The remark/rehype processor (Astro 7's default is Sätteri, which runs no

@@ -17,7 +17,7 @@ export interface ClipInfo {
 }
 
 export interface Index {
-  groups: { one: string; many: string }[];
+  groups: { one: string; many: string; classes: number[] }[]; // the classes are COCO's numbers
   confidences: number[];
   line_distance: number;
   clips: ClipInfo[];

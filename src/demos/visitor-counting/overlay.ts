@@ -40,9 +40,17 @@ export class Overlay {
     this.scale = clientWidth / width;
   }
 
-  draw(seen: Seen[], line: Line, distance: number) {
+  /** `picture` is what to draw it all on, if it isn't the video under the canvas; mirrored if asked. */
+  draw(seen: Seen[], line: Line, distance: number, picture?: ImageBitmap, mirrored = false) {
     const { context: c, canvas } = this;
-    c.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    const { clientWidth: width, clientHeight: height } = canvas;
+    c.clearRect(0, 0, width, height);
+    if (picture) {
+      c.save();
+      if (mirrored) c.transform(-1, 0, 0, 1, width, 0);
+      c.drawImage(picture, 0, 0, width, height);
+      c.restore();
+    }
     this.drawLine(line, distance);
     for (const object of seen) this.drawTrail(object);
     for (const object of seen) this.drawBox(object);

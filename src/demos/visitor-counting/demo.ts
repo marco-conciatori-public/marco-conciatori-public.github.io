@@ -1,15 +1,20 @@
 // The visitor counting demo: a clip plays with what the detector saw drawn on it, and the visitor places the line that
 // counts. The detections were computed offline (tools/visitor-counting/); the counting runs here, over the whole clip,
-// every time the line moves. Ties together the page's controls (src/components/VisitorCountingDemo.astro), the clip, the
-// line and the drawing.
+// every time the line moves. In the camera mode the visitor's camera takes the clip's place, and a detector runs in the
+// browser (live.ts). Ties together the page's controls (src/components/VisitorCountingDemo.astro), the clip or the
+// camera, the line and the drawing.
 
 import { loadClip, loadIndex, type Clip, type ClipInfo, type Index, type Tracks } from './clip.ts';
-import { centreOf, countTracks, type Count, type Line } from './count.ts';
+import { centreOf, countTracks, type Count, type Line, type Side } from './count.ts';
 import { LineEditor } from './line-editor.ts';
+import { LiveCounter, type LiveView } from './live.ts';
 import { Overlay, type Seen } from './overlay.ts';
 
 // How many past positions the trail behind an object shows, as in the project's code.
 const TRAIL = 30;
+
+const CAMERA = 'camera'; // in the place of a clip's name
+const CAMERA_LINE: ClipInfo['line'] = [0.5, 0.06, 0.5, 0.94];
 
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -27,12 +32,14 @@ export class VisitorCountingDemo {
   private clips = new Map<string, Promise<Clip>>();
   private confidence = 0.5;
   private lines = new Map<string, Line>(); // where the visitor left the line in each clip, as fractions of the frame
+  private live: LiveCounter | null = null; // while the camera mode is chosen
   private counts: Count[] = [];
   private frame = 0;
   private overlay!: Overlay;
   private editor!: LineEditor;
 
   private video: HTMLVideoElement;
+  private camera: HTMLVideoElement;
   private canvas: HTMLCanvasElement;
   private stage: HTMLElement;
   private seek: HTMLInputElement;
@@ -42,7 +49,8 @@ export class VisitorCountingDemo {
 
   constructor(private root: HTMLElement) {
     this.base = root.dataset.base!;
-    this.video = this.find('video');
+    this.video = this.find('.clip');
+    this.camera = this.find('.camera');
     this.canvas = this.find('canvas');
     this.stage = this.find('.stage');
     this.seek = this.find('.seek');
@@ -61,11 +69,13 @@ export class VisitorCountingDemo {
       colours: groupColours(this.root, groups.length),
     });
     this.editor = new LineEditor(this.stage, (line) => {
-      this.lines.set(this.info.name, line);
+      this.lines.set(this.source, line);
       this.recount();
     });
 
-    this.makeChoices('.clips', clips.map((c) => c.label), 0, (i) => this.show(clips[i]));
+    const sources = clips.map((c) => c.label);
+    if (LiveCounter.possible) sources.push('Your camera');
+    this.makeChoices('.clips', sources, 0, (i) => (clips[i] ? this.show(clips[i]) : this.offerCamera()));
     const middle = confidences.indexOf(this.confidence);
     this.makeChoices('.confidences', confidences.map((c) => `${c * 100}%`), middle, (i) => {
       this.confidence = confidences[i];
@@ -113,9 +123,14 @@ export class VisitorCountingDemo {
       video.currentTime = (Number(seek.value) + 0.5) / this.clip.fps;
     });
     this.find('.reset').addEventListener('click', () => {
-      this.lines.delete(this.info.name);
-      this.placeLine();
+      this.lines.delete(this.source);
+      this.editor.place(this.line);
       this.recount();
+    });
+    this.find('.start').addEventListener('click', () => this.startCamera());
+    this.find('.stop').addEventListener('click', () => this.offerCamera());
+    this.camera.addEventListener('resize', () => {
+      if (this.root.classList.contains('live') && this.live?.size.width) this.fitCamera();
     });
 
     // Plays only while it can be seen.
@@ -123,19 +138,20 @@ export class VisitorCountingDemo {
       ([entry]) => {
         this.inView = entry.isIntersecting;
         this.playOrPause();
+        if (this.live) this.live.paused = !this.inView;
       },
       { threshold: 0.4 },
     ).observe(this.stage);
     new ResizeObserver(() => {
       if (!this.clip) return;
-      this.overlay.resize(this.clip.width);
+      this.overlay.resize(this.size.width);
       this.draw();
     }).observe(this.stage);
     this.followVideo();
   }
 
   private playOrPause() {
-    if (this.wantsPlay && this.inView) {
+    if (this.wantsPlay && this.inView && !this.live) {
       // refused by some browsers in power-saving modes: the play button is there for that
       this.video.play().catch(() => {});
     } else {
@@ -147,7 +163,7 @@ export class VisitorCountingDemo {
   private followVideo() {
     const { video } = this;
     const at = (time: number) => {
-      if (!this.clip || video.dataset.clip !== this.info.name) return;
+      if (!this.clip || this.live || video.dataset.clip !== this.info.name) return;
       const frame = Math.min(this.clip.frames - 1, Math.max(0, Math.floor(time * this.clip.fps + 0.01)));
       if (frame === this.frame) return;
       this.frame = frame;
@@ -169,6 +185,7 @@ export class VisitorCountingDemo {
   }
 
   private async show(info: ClipInfo) {
+    this.closeCamera();
     this.info = info;
     let loading = this.clips.get(info.name);
     if (!loading) {
@@ -177,7 +194,7 @@ export class VisitorCountingDemo {
       loading.catch(() => this.clips.delete(info.name)); // to try again at the next click
     }
     const clip = await loading;
-    if (this.info !== info) return; // another clip was chosen meanwhile
+    if (this.info !== info || this.live) return; // something else was chosen meanwhile
     this.clip = clip;
     this.frame = 0;
     this.stage.style.aspectRatio = `${clip.width} / ${clip.height}`;
@@ -187,11 +204,104 @@ export class VisitorCountingDemo {
     this.seek.max = String(clip.frames - 1);
     this.overlay.resize(clip.width);
     this.showCredit();
-    this.makeRows();
-    this.placeLine();
+    this.makeRows(info.groups);
+    this.editor.place(this.line);
     this.recount();
     this.playOrPause();
   }
+
+  // ---------- The camera ----------
+
+  /** Shows the camera mode, before anything is asked of the visitor or downloaded. */
+  private offerCamera(message = '') {
+    this.closeCamera();
+    this.live = new LiveCounter(this.camera, {
+      model: `${this.base}yolox_nano.onnx`,
+      groups: this.index.groups.map((g) => g.classes),
+      trail: TRAIL,
+    });
+    this.video.pause();
+    this.root.classList.add('on-camera');
+    this.stage.style.aspectRatio = '4 / 3';
+    this.find('.intro').hidden = false;
+    this.find<HTMLButtonElement>('.start').disabled = false;
+    this.find('.progress').textContent = message;
+    this.find('.credit').textContent =
+      'The picture stays on your device: nothing is recorded or sent. The detector here is a small one (YOLOX-Nano), ' +
+      'less accurate than the project’s, and so is the tracker.';
+    this.makeRows(this.everyGroup);
+    this.fillRows(this.everyGroup, []);
+    this.find('.whole').textContent = '';
+    this.turnArrows();
+    this.draw();
+  }
+
+  private async startCamera() {
+    const live = this.live!;
+    const progress = this.find('.progress');
+    const button = this.find<HTMLButtonElement>('.start');
+    button.disabled = true;
+    live.distance = this.index.line_distance;
+    live.confidence = this.confidence;
+    live.paused = !this.inView;
+    live.onView = (view) => this.drawLive(view);
+    live.onFailure = (reason) => this.offerCamera(reason);
+    try {
+      progress.textContent = 'Waiting for the camera…';
+      await live.openCamera();
+      if (this.live !== live) return live.stop(); // a clip was chosen meanwhile
+      progress.textContent = 'Loading the detector…';
+      await live.loadDetector();
+      if (this.live !== live) return live.stop();
+    } catch (error) {
+      if (this.live !== live) return live.stop();
+      const refused = error instanceof DOMException && error.name === 'NotAllowedError';
+      if (!refused) console.error(error);
+      const missing = error instanceof DOMException && error.name === 'NotFoundError';
+      this.offerCamera(
+        refused
+          ? 'The browser didn’t allow the camera.'
+          : missing
+            ? 'No camera was found.'
+            : 'The camera or the detector could not start in this browser.',
+      );
+      return;
+    }
+    this.root.classList.add('live');
+    this.find('.intro').hidden = true;
+    this.find('.stop').hidden = false;
+    this.editor.place(this.line);
+    this.fitCamera();
+    live.run();
+  }
+
+  /** At the start, and when a phone is turned: the picture changes shape, so the counts start again. */
+  private fitCamera() {
+    const { width, height } = this.live!.size;
+    this.stage.style.aspectRatio = `${width} / ${height}`;
+    this.overlay.resize(width);
+    this.recount();
+  }
+
+  private closeCamera() {
+    this.live?.stop();
+    this.live = null;
+    this.root.classList.remove('on-camera', 'live');
+    this.find('.intro').hidden = true;
+    this.find('.stop').hidden = true;
+  }
+
+  private drawLive({ picture, mirrored, seen, counts, perSecond }: LiveView) {
+    this.overlay.draw(seen, this.lineInFrame, this.index.line_distance, picture, mirrored);
+    this.fillRows(this.everyGroup, counts);
+    // a status line that changed at every picture would never let a screen reader finish
+    const rate = perSecond < 4 ? 'a few' : `about ${Math.round(perSecond / 5) * 5}`;
+    const speed = `The detector looks at ${rate} pictures a second.`;
+    const whole = this.find('.whole');
+    if (perSecond && whole.textContent !== speed) whole.textContent = speed;
+  }
+
+  // ---------- The page around it ----------
 
   private showCredit() {
     const { about, author, source, licence, licence_url, changes } = this.info;
@@ -215,8 +325,8 @@ export class VisitorCountingDemo {
     );
   }
 
-  private makeRows() {
-    const rows = this.info.groups.map((group) => {
+  private makeRows(groups: number[]) {
+    const rows = groups.map((group) => {
       const row = document.createElement('tr');
       const name = this.index.groups[group].many;
       row.innerHTML = '<th scope="row"></th><td></td><td></td><td class="total"></td>';
@@ -227,14 +337,39 @@ export class VisitorCountingDemo {
     this.find('tbody').replaceChildren(...rows);
   }
 
+  /** The numbers in the table: how many of each group came from each side. */
+  private fillRows(groups: number[], counts: { group: number; from: Side }[]) {
+    const { rows } = this.find<HTMLTableSectionElement>('tbody');
+    groups.forEach((group, i) => {
+      const from = [0, 1].map((side) => counts.filter((c) => c.group === group && c.from === side).length);
+      [from[0], from[1], from[0] + from[1]].forEach((n, k) => {
+        const cell = rows[i].cells[k + 1];
+        if (cell.textContent !== String(n)) cell.textContent = String(n);
+      });
+    });
+  }
+
+  private get everyGroup(): number[] {
+    return this.index.groups.map((_, i) => i);
+  }
+
+  /** What is on the stage: a clip's name, or the camera. */
+  private get source(): string {
+    return this.live ? CAMERA : this.info.name;
+  }
+
+  private get size(): { width: number; height: number } {
+    return this.live?.size.width ? this.live.size : this.clip;
+  }
+
   private get line(): Line {
-    const [ax, ay, bx, by] = this.info.line;
-    return this.lines.get(this.info.name) ?? { a: { x: ax, y: ay }, b: { x: bx, y: by } };
+    const [ax, ay, bx, by] = this.live ? CAMERA_LINE : this.info.line;
+    return this.lines.get(this.source) ?? { a: { x: ax, y: ay }, b: { x: bx, y: by } };
   }
 
   /** The line in the detector's pixels. */
   private get lineInFrame(): Line {
-    const { width, height } = this.clip;
+    const { width, height } = this.size;
     const { a, b } = this.line;
     return { a: { x: a.x * width, y: a.y * height }, b: { x: b.x * width, y: b.y * height } };
   }
@@ -243,18 +378,23 @@ export class VisitorCountingDemo {
     return this.clip.byConfidence.get(this.confidence)!;
   }
 
-  private placeLine() {
-    this.editor.place(this.line);
+  /** The arrows in the table's head point across the line, whatever its angle. */
+  private turnArrows() {
+    const { a, b } = this.lineInFrame;
+    this.root.style.setProperty('--across', `${Math.atan2(a.x - b.x, b.y - a.y)}rad`);
   }
 
+  /** After the line or the confidence changed. */
   private recount() {
+    this.turnArrows();
+    if (this.live) {
+      this.live.line = this.lineInFrame;
+      this.live.confidence = this.confidence;
+      this.live.recount();
+      this.fillRows(this.everyGroup, []);
+      return;
+    }
     this.counts = countTracks(this.tracks.tracks, this.lineInFrame, this.index.line_distance);
-
-    // the arrows in the table's head point across the line, whatever its angle
-    const { a, b } = this.lineInFrame;
-    const angle = Math.atan2(a.x - b.x, b.y - a.y);
-    this.root.style.setProperty('--across', `${angle}rad`);
-
     this.find('.marks').replaceChildren(
       ...this.counts.map(({ frame, group }) => {
         const mark = document.createElement('span');
@@ -274,6 +414,7 @@ export class VisitorCountingDemo {
   }
 
   private draw() {
+    if (this.live) return this.overlay.draw([], this.lineInFrame, this.index.line_distance); // until the next picture
     const { frame } = this;
     const { tracks, byFrame } = this.tracks;
     const soFar = this.counts.filter((c) => c.frame <= frame);
@@ -285,13 +426,7 @@ export class VisitorCountingDemo {
     });
     this.overlay.draw(seen, this.lineInFrame, this.index.line_distance);
 
-    this.info.groups.forEach((group, i) => {
-      const cells = this.find<HTMLTableSectionElement>('tbody').rows[i].cells;
-      const from = [0, 1].map((side) => soFar.filter((c) => c.group === group && c.from === side).length);
-      [from[0], from[1], from[0] + from[1]].forEach((n, k) => {
-        if (cells[k + 1].textContent !== String(n)) cells[k + 1].textContent = String(n);
-      });
-    });
+    this.fillRows(this.info.groups, soFar);
     this.seek.value = String(frame);
     this.seek.setAttribute('aria-valuetext', `${(frame / this.clip.fps).toFixed(1)} seconds`);
   }

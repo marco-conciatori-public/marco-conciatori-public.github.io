@@ -20,6 +20,7 @@
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "astro": "^7.4.14",
+    "onnxruntime-web": "^1.31.1",
     "rehype-external-links": "^3.0.0",
     "three": "^0.188.0"
   },

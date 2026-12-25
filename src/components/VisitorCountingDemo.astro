@@ -1,10 +1,10 @@
 ---
 // Interactive demo for the visitor counting project: a clip with what the detector saw drawn on it, and a line to place
-// that counts what gets to it.
+// that counts what gets to it. Or the same on the visitor's camera, with a small detector running in the browser.
 //
 // The code is in src/demos/visitor-counting/ and is loaded, with the first clip, only when the demo comes close to the
-// screen. The clips and the detections are made by tools/visitor-counting/export_clips.py, into
-// public/demos/visitor-counting/.
+// screen; the detector (about 8 MB) only when the visitor starts the camera. The clips and the detections are made by
+// tools/visitor-counting/export_clips.py, into public/demos/visitor-counting/.
 ---
 
 <section class="count-demo" aria-labelledby="count-demo-title" data-base="/demos/visitor-counting/">
@@ -18,12 +18,22 @@
     <div class="view">
       <div class="stage">
         <p class="loading">Loading the clip…</p>
-        <video muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video>
+        <video class="clip" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"
+        ></video>
+        <video class="camera" muted playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
         <canvas aria-hidden="true"></canvas>
         <button class="end" type="button" data-end="a" aria-label="First end of the counting line: the arrow keys move it"
         ></button>
         <button class="end" type="button" data-end="b" aria-label="Second end of the counting line: the arrow keys move it"
         ></button>
+        <div class="intro" hidden>
+          <p>
+            Point your phone at a street, or walk past your laptop. This time the detector runs here, in your browser: it
+            is an 8 MB download, and the camera’s picture never leaves your device.
+          </p>
+          <button class="start" type="button">Start the camera</button>
+          <p class="progress" role="status"></p>
+        </div>
       </div>
       <div class="transport" hidden>
         <button class="play" type="button" aria-label="Play">
@@ -42,7 +52,7 @@
 
     <div class="panel" hidden>
       <div class="field">
-        <p id="count-demo-clip">Clip</p>
+        <p id="count-demo-clip">Video</p>
         <div class="choices clips" role="group" aria-labelledby="count-demo-clip"></div>
       </div>
       <div class="field">
@@ -71,7 +81,10 @@
         </table>
         <p class="whole" role="status"></p>
       </div>
-      <button class="reset" type="button">Put the line back</button>
+      <div class="actions">
+        <button class="reset" type="button">Put the line back</button>
+        <button class="stop" type="button" hidden>Stop the camera</button>
+      </div>
     </div>
   </div>
 
@@ -83,9 +96,9 @@
       detector.
     </p>
     <p>
-      These are public clips, not the parks’ footage; faces are blurred. The detections were computed beforehand with
-      the project’s detector (YOLOv9e, which had to be at least 75% sure there) and its tracker. The counting rule is
-      the project’s own, moved from Python to the browser, where it runs again each time you move the line.
+      The clips are public ones, not the parks’ footage; faces are blurred. Their detections were computed beforehand
+      with the project’s detector (YOLOv9e, which had to be at least 75% sure there) and its tracker. The counting rule
+      is the project’s own, moved from Python to the browser, where it runs again each time you move the line.
     </p>
   </div>
 </section>
@@ -190,6 +203,62 @@
     display: none;
   }
 
+  /* Clip or camera. Before the camera starts there is only the introduction; then the canvas shows the pictures the
+     detector looked at, so the camera's own video stays invisible (but not display: none, or some browsers stop it). */
+  .stage .camera {
+    opacity: 0;
+  }
+
+  .on-camera .stage .clip,
+  .on-camera .transport,
+  .on-camera:not(.live) .stage canvas,
+  .on-camera:not(.live) .end,
+  .on-camera:not(.live) .reset {
+    display: none;
+  }
+
+  .intro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    text-align: center;
+    cursor: auto;
+  }
+
+  .intro[hidden] {
+    display: none;
+  }
+
+  .intro p {
+    max-width: 26rem;
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+
+  .intro .progress {
+    min-height: 1.65em;
+    color: var(--muted);
+  }
+
+  .start {
+    min-height: 2.5rem;
+    padding: 0.4rem 1rem;
+    font-weight: 600;
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .start:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
   /* An end of the line: a small dot in an area large enough for a finger. */
   .end {
     position: absolute;
@@ -244,7 +313,7 @@
     cursor: pointer;
   }
 
-  button:not(.end):hover {
+  button:not(.end, .start):hover {
     border-color: var(--muted);
   }
 
@@ -421,9 +490,18 @@
     min-height: 3.3em; /* two lines */
   }
 
-  .reset {
-    justify-self: start;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .actions button {
     padding: 0.4rem 0.75rem;
+  }
+
+  .actions button[hidden] {
+    display: none;
   }
 
   .note {
