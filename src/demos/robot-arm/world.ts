@@ -20,11 +20,13 @@ export type Mode = 'joints' | 'gripper';
 /** Speeds asked by the controls, each from -1 to 1: one per joint, or right / forward / up for the gripper. */
 export type Command = number[];
 
-// Joint speed (rad/s) and gripper speed (m/s; the robot's own setting, configs/arm.yaml). At these speeds a single
-// joint already moves the fingertips faster than the gripper mode does, so neither is held back for the comparison.
-const JOINT_SPEED = (40 * Math.PI) / 180;
-const GRIPPER_SPEED = 0.1;
-const RAMP = 0.07; // seconds to get up to speed
+// Joint speed (rad/s) and gripper speed (m/s) at the top of the speed setting. At the usual 80% they are 40 degrees and
+// 0.1 m per second: a bit brisker than the robot, whose gripper reaches 0.1 m/s at 100% (configs/arm.yaml). At these
+// speeds a single joint already moves the fingertips faster than the gripper mode does, so neither is held back for the
+// comparison.
+const JOINT_SPEED = (50 * Math.PI) / 180;
+const GRIPPER_SPEED = 0.125;
+const RAMP = 0.0875; // seconds to get up to top speed
 
 // How tightly the arm follows the steered point (configs/arm.yaml).
 const TRACKING_LEASH = 0.01;

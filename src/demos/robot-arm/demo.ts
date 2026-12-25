@@ -104,8 +104,8 @@ const PAD_HELP: Record<Mode, string> = {
 const STICK_PUSHED = 0.22;
 const STICK_LET_GO = 0.15;
 
-// Speed setting in percent, with the robot's range and step. At 100 the gripper moves as fast as the robot's can.
-const SPEED = { least: 10, most: 100, step: 10 };
+// Speed setting in percent: the robot's range, step and starting value (configs/robot_head.yaml).
+const SPEED = { least: 10, most: 100, step: 10, start: 80 };
 
 const ZOOM_STEP = 1.3; // of a button or a key
 const WHEEL_ZOOM = 0.0015; // per pixel of scrolling
@@ -135,7 +135,7 @@ export class RobotArmDemo {
   private padRested = [false, false, false, false]; // axes seen at rest since the start of the try
   private padPressed: PadState['pressed'] | null = null;
   private padLoop = 0;
-  private speed = SPEED.most;
+  private speed = SPEED.start;
   private speeds = new Set<number>();
   private loop = 0;
   private lastTime = 0;
