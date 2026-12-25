@@ -81,10 +81,7 @@
         </table>
         <p class="whole" role="status"></p>
       </div>
-      <div class="actions">
-        <button class="reset" type="button">Put the line back</button>
-        <button class="stop" type="button" hidden>Stop the camera</button>
-      </div>
+      <button class="reset" type="button">Put the line back</button>
     </div>
   </div>
 
@@ -490,18 +487,9 @@
     min-height: 3.3em; /* two lines */
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  .actions button {
+  .reset {
+    justify-self: start;
     padding: 0.4rem 0.75rem;
-  }
-
-  .actions button[hidden] {
-    display: none;
   }
 
   .note {

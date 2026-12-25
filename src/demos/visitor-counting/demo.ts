@@ -14,6 +14,7 @@ import { Overlay, type Seen } from './overlay.ts';
 const TRAIL = 30;
 
 const CAMERA = 'camera'; // in the place of a clip's name
+const CAMERA_LABEL = 'Your camera';
 const CAMERA_LINE: ClipInfo['line'] = [0.5, 0.06, 0.5, 0.94];
 
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -74,7 +75,7 @@ export class VisitorCountingDemo {
     });
 
     const sources = clips.map((c) => c.label);
-    if (LiveCounter.possible) sources.push('Your camera');
+    if (LiveCounter.possible) sources.push(CAMERA_LABEL);
     this.makeChoices('.clips', sources, 0, (i) => (clips[i] ? this.show(clips[i]) : this.offerCamera()));
     const middle = confidences.indexOf(this.confidence);
     this.makeChoices('.confidences', confidences.map((c) => `${c * 100}%`), middle, (i) => {
@@ -128,7 +129,6 @@ export class VisitorCountingDemo {
       this.recount();
     });
     this.find('.start').addEventListener('click', () => this.startCamera());
-    this.find('.stop').addEventListener('click', () => this.offerCamera());
     this.camera.addEventListener('resize', () => {
       if (this.root.classList.contains('live') && this.live?.size.width) this.fitCamera();
     });
@@ -250,6 +250,7 @@ export class VisitorCountingDemo {
       progress.textContent = 'Waiting for the camera…';
       await live.openCamera();
       if (this.live !== live) return live.stop(); // a clip was chosen meanwhile
+      this.labelCamera('Stop camera'); // what pressing it again does
       progress.textContent = 'Loading the detector…';
       await live.loadDetector();
       if (this.live !== live) return live.stop();
@@ -269,7 +270,6 @@ export class VisitorCountingDemo {
     }
     this.root.classList.add('live');
     this.find('.intro').hidden = true;
-    this.find('.stop').hidden = false;
     this.editor.place(this.line);
     this.fitCamera();
     live.run();
@@ -283,12 +283,17 @@ export class VisitorCountingDemo {
     this.recount();
   }
 
+  /** The camera's button is the last of the choices, where there is one. */
+  private labelCamera(label: string) {
+    if (LiveCounter.possible) this.find('.clips').lastElementChild!.textContent = label;
+  }
+
   private closeCamera() {
     this.live?.stop();
     this.live = null;
     this.root.classList.remove('on-camera', 'live');
     this.find('.intro').hidden = true;
-    this.find('.stop').hidden = true;
+    this.labelCamera(CAMERA_LABEL);
   }
 
   private drawLive({ picture, mirrored, seen, counts, perSecond }: LiveView) {
