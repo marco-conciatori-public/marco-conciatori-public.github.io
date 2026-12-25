@@ -9,6 +9,9 @@ const SHORTEST = 24; // a new line shorter than this, in CSS pixels, is a click:
 const NUDGE = 0.01;
 const BIG_NUDGE = 0.05;
 
+// The camera's introduction lies over the picture: following a press there would take the click from its button.
+const isOnIntro = (event: PointerEvent) => (event.target as Element).closest('.intro') !== null;
+
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const clampPoint = (p: Point) => ({ x: clamp(p.x), y: clamp(p.y) });
 
@@ -25,7 +28,8 @@ export class LineEditor {
     for (const name of ['a', 'b'] as const) this.listenToEnd(name);
     stage.addEventListener('pointerdown', (event) => this.press(event));
     stage.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'mouse' && !event.buttons) stage.classList.toggle('on-line', this.isOnLine(event));
+      if (event.pointerType !== 'mouse' || event.buttons) return;
+      stage.classList.toggle('on-line', !isOnIntro(event) && this.isOnLine(event));
     });
   }
 
@@ -94,7 +98,7 @@ export class LineEditor {
   }
 
   private press(event: PointerEvent) {
-    if (event.button) return;
+    if (event.button || isOnIntro(event)) return;
     const start = this.at(event);
     if (this.isOnLine(event)) {
       const { a, b } = this.line;
