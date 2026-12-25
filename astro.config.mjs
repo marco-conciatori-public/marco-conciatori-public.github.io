@@ -22,6 +22,8 @@ export default defineConfig({
     build: { chunkSizeWarningLimit: 800 },
     // The visitor counting demo's detector runs in a worker that loads its library with import().
     worker: { format: 'es' },
+    // Without this the dev server finds that library only when the camera starts, and reloads the page to prepare it.
+    optimizeDeps: { include: ['onnxruntime-web/wasm'] },
   },
   markdown: {
     // The remark/rehype processor (Astro 7's default is Sätteri, which runs no
