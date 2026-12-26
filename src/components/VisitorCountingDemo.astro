@@ -39,7 +39,7 @@
           <p>
             Choose a video of a street, a path or your pets; best if the camera stands still. The detector runs here, in
             your browser: it is an 8 MB download, and the video never leaves your device. It looks at the first two
-            minutes.
+            minutes.<span class="drop-hint"> You can also drop the video here.</span>
           </p>
           <button class="choose" type="button">Choose a video</button>
           <input class="file" type="file" accept="video/*" hidden />
@@ -253,6 +253,27 @@
     max-width: 26rem;
     margin: 0;
     font-size: var(--text-sm);
+  }
+
+  /* files are dragged with a mouse, not with a finger */
+  @media not ((hover: hover) and (pointer: fine)) {
+    .drop-hint {
+      display: none;
+    }
+  }
+
+  .dropping .stage::after {
+    content: 'Drop your video';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    color: #fff;
+    background: rgb(20 21 23 / 0.75);
+    border: 2px dashed #fff;
+    border-radius: var(--radius);
+    pointer-events: none;
   }
 
   .intro .progress {

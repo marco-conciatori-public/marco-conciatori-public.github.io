@@ -122,13 +122,17 @@ export class VisitorCountingDemo {
       button.textContent = label;
       button.setAttribute('aria-pressed', String(i === chosen));
       button.addEventListener('click', () => {
-        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        this.press(button);
         choose(i);
       });
       return button;
     });
     this.find(selector).replaceChildren(...buttons);
     return buttons;
+  }
+
+  private press(button: HTMLButtonElement) {
+    for (const b of button.parentElement!.children) b.setAttribute('aria-pressed', String(b === button));
   }
 
   private enter(mode: Mode) {
@@ -183,6 +187,7 @@ export class VisitorCountingDemo {
       file.value = ''; // so that the same one can be chosen again
     });
     this.find('.stop').addEventListener('click', () => this.analysis?.stop());
+    if (this.ownButton) this.listenToDrops(this.ownButton);
 
     // Plays only while it can be seen.
     new IntersectionObserver(
@@ -199,6 +204,29 @@ export class VisitorCountingDemo {
       this.draw();
     }).observe(this.stage);
     this.followVideo();
+  }
+
+  /** A video can be dropped anywhere on the demo: next to it, the browser would leave the page to open the file. */
+  private listenToDrops(ownButton: HTMLButtonElement) {
+    const { root } = this;
+    root.addEventListener('dragover', (event) => {
+      if (!event.dataTransfer?.types.includes('Files')) return; // a piece of text, for example
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      root.classList.add('dropping');
+    });
+    root.addEventListener('dragleave', (event) => {
+      if (!root.contains(event.relatedTarget as Node | null)) root.classList.remove('dropping');
+    });
+    root.addEventListener('drop', (event) => {
+      root.classList.remove('dropping');
+      const file = event.dataTransfer?.files[0];
+      if (!file) return;
+      event.preventDefault();
+      this.press(ownButton);
+      this.offerVideo();
+      void this.lookAt(file);
+    });
   }
 
   private playOrPause() {
