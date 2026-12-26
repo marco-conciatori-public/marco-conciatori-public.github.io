@@ -3,6 +3,10 @@
 
 CLAUDE.md
 
+# Working notes and a photo that stay on the PC
+docs/demos.md
+src/content/about/photos/me-japan.jpg
+
 # Astro build output and generated types
 dist/
 .astro/
