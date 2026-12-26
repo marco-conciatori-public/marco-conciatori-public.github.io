@@ -1,21 +1,33 @@
 // The visitor counting demo: a clip plays with what the detector saw drawn on it, and the visitor places the line that
 // counts. The detections were computed offline (tools/visitor-counting/); the counting runs here, over the whole clip,
-// every time the line moves. In the camera mode the visitor's camera takes the clip's place, and a detector runs in the
-// browser (live.ts). Ties together the page's controls (src/components/VisitorCountingDemo.astro), the clip or the
-// camera, the line and the drawing.
+// every time the line moves. The visitor can also use their own camera (live.ts) or a video of theirs (own-video.ts): a
+// detector then runs in the browser. Ties together the page's controls (src/components/VisitorCountingDemo.astro), the
+// clip or the camera, the line and the drawing.
 
 import { loadClip, loadIndex, type Clip, type ClipInfo, type Index, type Tracks } from './clip.ts';
 import { centreOf, countTracks, type Count, type Line, type Side } from './count.ts';
+import { Detector } from './detector.ts';
 import { LineEditor } from './line-editor.ts';
 import { LiveCounter, type LiveView } from './live.ts';
 import { Overlay, type Seen } from './overlay.ts';
+import { OwnVideo, PER_SECOND, UnreadableVideo } from './own-video.ts';
 
 // How many past positions the trail behind an object shows, as in the project's code.
 const TRAIL = 30;
 
-const CAMERA = 'camera'; // in the place of a clip's name
-const CAMERA_LABEL = 'Your camera';
-const CAMERA_LINE: ClipInfo['line'] = [0.5, 0.06, 0.5, 0.94];
+// In the place of a clip's name.
+const CAMERA = 'camera';
+const OWN = 'own';
+const MIDDLE: ClipInfo['line'] = [0.5, 0.06, 0.5, 0.94]; // where the line starts in both
+
+const SMALL_DETECTOR =
+  'The detector here is a small one (YOLOX-Nano), less accurate than the project’s, and so is the tracker.';
+
+/** What is on the stage; the component's CSS shows the parts of the page that go with it. */
+type Mode = 'clip' | 'camera-intro' | 'camera' | 'video-intro' | 'analysis';
+
+/** What the demo needs to know of a clip, or of the visitor's video once the detector has looked at it. */
+type Showing = Pick<ClipInfo, 'name' | 'groups' | 'line'> & { part?: string };
 
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -28,12 +40,16 @@ function groupColours(root: HTMLElement, howMany: number): string[] {
 export class VisitorCountingDemo {
   private base: string;
   private index!: Index;
-  private info!: ClipInfo;
+  private mode: Mode = 'clip';
+  private info!: Showing;
   private clip!: Clip;
   private clips = new Map<string, Promise<Clip>>();
   private confidence = 0.5;
   private lines = new Map<string, Line>(); // where the visitor left the line in each clip, as fractions of the frame
   private live: LiveCounter | null = null; // while the camera mode is chosen
+  private analysis: OwnVideo | null = null; // while the detector looks at the visitor's video
+  private own: { info: Showing; clip: Clip; url: string } | null = null; // the video, afterwards
+  private turn = 0; // goes up whenever something else is chosen, so that what comes late is dropped
   private counts: Count[] = [];
   private frame = 0;
   private overlay!: Overlay;
@@ -45,6 +61,8 @@ export class VisitorCountingDemo {
   private stage: HTMLElement;
   private seek: HTMLInputElement;
   private playButton: HTMLButtonElement;
+  private cameraButton?: HTMLButtonElement;
+  private ownButton?: HTMLButtonElement;
   private inView = false;
   private wantsPlay = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -74,9 +92,16 @@ export class VisitorCountingDemo {
       this.recount();
     });
 
-    const sources = clips.map((c) => c.label);
-    if (LiveCounter.possible) sources.push(CAMERA_LABEL);
-    this.makeChoices('.clips', sources, 0, (i) => (clips[i] ? this.show(clips[i]) : this.offerCamera()));
+    const sources: { name: string; label: string; choose: () => void }[] = clips.map((clip) => ({
+      name: clip.name,
+      label: clip.label,
+      choose: () => this.show(clip),
+    }));
+    if (LiveCounter.possible) sources.push({ name: CAMERA, label: 'Your camera', choose: () => this.offerCamera() });
+    if (Detector.possible) sources.push({ name: OWN, label: 'Your video', choose: () => this.chooseOwn() });
+    const buttons = this.makeChoices('.clips', sources.map((s) => s.label), 0, (i) => sources[i].choose());
+    this.cameraButton = buttons[sources.findIndex((s) => s.name === CAMERA)];
+    this.ownButton = buttons[sources.findIndex((s) => s.name === OWN)];
     const middle = confidences.indexOf(this.confidence);
     this.makeChoices('.confidences', confidences.map((c) => `${c * 100}%`), middle, (i) => {
       this.confidence = confidences[i];
@@ -103,6 +128,25 @@ export class VisitorCountingDemo {
       return button;
     });
     this.find(selector).replaceChildren(...buttons);
+    return buttons;
+  }
+
+  private enter(mode: Mode) {
+    this.mode = mode;
+    this.root.dataset.mode = mode;
+    // pressing them again does something else
+    if (this.cameraButton) this.cameraButton.textContent = mode === 'camera' ? 'Stop camera' : 'Your camera';
+    const onOwn = mode === 'analysis' || (mode === 'clip' && this.info?.name === OWN);
+    if (this.ownButton) this.ownButton.textContent = onOwn ? 'Another video' : 'Your video';
+  }
+
+  /** Stops what is running of the visitor's: their camera, or the look at their video. */
+  private leave() {
+    this.turn++;
+    this.live?.stop();
+    this.live = null;
+    this.analysis?.cancel();
+    this.analysis = null;
   }
 
   private listen() {
@@ -130,8 +174,15 @@ export class VisitorCountingDemo {
     });
     this.find('.start').addEventListener('click', () => this.startCamera());
     this.camera.addEventListener('resize', () => {
-      if (this.root.classList.contains('live') && this.live?.size.width) this.fitCamera();
+      if (this.mode === 'camera' && this.live?.size.width) this.fitCamera();
     });
+    const file = this.find<HTMLInputElement>('.file');
+    this.find('.choose').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      if (file.files?.[0]) void this.lookAt(file.files[0]);
+      file.value = ''; // so that the same one can be chosen again
+    });
+    this.find('.stop').addEventListener('click', () => this.analysis?.stop());
 
     // Plays only while it can be seen.
     new IntersectionObserver(
@@ -151,7 +202,7 @@ export class VisitorCountingDemo {
   }
 
   private playOrPause() {
-    if (this.wantsPlay && this.inView && !this.live) {
+    if (this.wantsPlay && this.inView && this.mode === 'clip') {
       // refused by some browsers in power-saving modes: the play button is there for that
       this.video.play().catch(() => {});
     } else {
@@ -163,8 +214,11 @@ export class VisitorCountingDemo {
   private followVideo() {
     const { video } = this;
     const at = (time: number) => {
-      if (!this.clip || this.live || video.dataset.clip !== this.info.name) return;
-      const frame = Math.min(this.clip.frames - 1, Math.max(0, Math.floor(time * this.clip.fps + 0.01)));
+      if (!this.clip || this.mode !== 'clip' || video.dataset.clip !== this.info.name) return;
+      const now = Math.max(0, Math.floor(time * this.clip.fps + 0.01));
+      // past the part the detector looked at of the visitor's video: from the start again
+      if (now > this.clip.frames + this.clip.fps / PER_SECOND && !video.paused) video.currentTime = 0;
+      const frame = Math.min(this.clip.frames - 1, now);
       if (frame === this.frame) return;
       this.frame = frame;
       this.draw();
@@ -185,8 +239,9 @@ export class VisitorCountingDemo {
   }
 
   private async show(info: ClipInfo) {
-    this.closeCamera();
-    this.info = info;
+    this.leave();
+    this.enter('clip');
+    const { turn } = this;
     let loading = this.clips.get(info.name);
     if (!loading) {
       loading = loadClip(this.base, info.name);
@@ -194,41 +249,44 @@ export class VisitorCountingDemo {
       loading.catch(() => this.clips.delete(info.name)); // to try again at the next click
     }
     const clip = await loading;
-    if (this.info !== info || this.live) return; // something else was chosen meanwhile
-    this.clip = clip;
-    this.frame = 0;
-    this.stage.style.aspectRatio = `${clip.width} / ${clip.height}`;
-    this.video.poster = `${this.base}${info.name}.webp`;
-    this.video.src = `${this.base}${info.name}.mp4`;
+    if (this.turn !== turn) return; // something else was chosen meanwhile
+    this.showCredit(info);
+    this.present(info, clip, `${this.base}${info.name}.mp4`, `${this.base}${info.name}.webp`);
+  }
+
+  /** Puts a clip on the stage, from its start. */
+  private present(info: Showing, clip: Clip, video: string, poster = '') {
+    this.fit(info, clip);
+    this.enter('clip');
+    this.video.poster = poster;
+    this.video.src = video;
     this.video.dataset.clip = info.name;
     this.seek.max = String(clip.frames - 1);
-    this.overlay.resize(clip.width);
-    this.showCredit();
-    this.makeRows(info.groups);
-    this.editor.place(this.line);
     this.recount();
     this.playOrPause();
   }
 
-  // ---------- The camera ----------
+  /** Gets the stage, the table and the line ready for a clip. */
+  private fit(info: Showing, clip: Clip) {
+    this.info = info;
+    this.clip = clip;
+    this.frame = 0;
+    this.stage.style.aspectRatio = `${clip.width} / ${clip.height}`;
+    this.overlay.resize(clip.width);
+    this.makeRows(info.groups);
+    this.fillRows(info.groups, []);
+    this.editor.place(this.line);
+  }
 
-  /** Shows the camera mode, before anything is asked of the visitor or downloaded. */
-  private offerCamera(message = '') {
-    this.closeCamera();
-    this.live = new LiveCounter(this.camera, {
-      model: `${this.base}yolox_nano.onnx`,
-      groups: this.index.groups.map((g) => g.classes),
-      trail: TRAIL,
-    });
+  /** Shows what the camera or the visitor's video is for, before anything is asked of them or downloaded. */
+  private offer(mode: 'camera-intro' | 'video-intro', message: string) {
+    this.leave();
+    this.enter(mode);
     this.video.pause();
-    this.root.classList.add('on-camera');
     this.stage.style.aspectRatio = '4 / 3';
-    this.find('.intro').hidden = false;
-    this.find<HTMLButtonElement>('.start').disabled = false;
-    this.find('.progress').textContent = message;
-    this.find('.credit').textContent =
-      'The picture stays on your device: nothing is recorded or sent. The detector here is a small one (YOLOX-Nano), ' +
-      'less accurate than the project’s, and so is the tracker.';
+    const intro = this.find(`.${mode}`);
+    intro.querySelector('button')!.disabled = false;
+    intro.querySelector('.progress')!.textContent = message;
     this.makeRows(this.everyGroup);
     this.fillRows(this.everyGroup, []);
     this.find('.whole').textContent = '';
@@ -236,9 +294,22 @@ export class VisitorCountingDemo {
     this.draw();
   }
 
+  // ---------- The camera ----------
+
+  private offerCamera(message = '') {
+    this.offer('camera-intro', message);
+    this.live = new LiveCounter(this.camera, {
+      model: `${this.base}yolox_nano.onnx`,
+      groups: this.index.groups.map((g) => g.classes),
+      trail: TRAIL,
+    });
+    this.find('.credit').textContent =
+      `The picture stays on your device: nothing is recorded or sent. ${SMALL_DETECTOR}`;
+  }
+
   private async startCamera() {
     const live = this.live!;
-    const progress = this.find('.progress');
+    const progress = this.find('.camera-intro .progress');
     const button = this.find<HTMLButtonElement>('.start');
     button.disabled = true;
     live.distance = this.index.line_distance;
@@ -250,7 +321,7 @@ export class VisitorCountingDemo {
       progress.textContent = 'Waiting for the camera…';
       await live.openCamera();
       if (this.live !== live) return live.stop(); // a clip was chosen meanwhile
-      this.labelCamera('Stop camera'); // what pressing it again does
+      this.cameraButton!.textContent = 'Stop camera'; // it's on already
       progress.textContent = 'Loading the detector…';
       await live.loadDetector();
       if (this.live !== live) return live.stop();
@@ -268,8 +339,7 @@ export class VisitorCountingDemo {
       );
       return;
     }
-    this.root.classList.add('live');
-    this.find('.intro').hidden = true;
+    this.enter('camera');
     this.editor.place(this.line);
     this.fitCamera();
     live.run();
@@ -283,19 +353,6 @@ export class VisitorCountingDemo {
     this.recount();
   }
 
-  /** The camera's button is the last of the choices, where there is one. */
-  private labelCamera(label: string) {
-    if (LiveCounter.possible) this.find('.clips').lastElementChild!.textContent = label;
-  }
-
-  private closeCamera() {
-    this.live?.stop();
-    this.live = null;
-    this.root.classList.remove('on-camera', 'live');
-    this.find('.intro').hidden = true;
-    this.labelCamera(CAMERA_LABEL);
-  }
-
   private drawLive({ picture, mirrored, seen, counts, perSecond }: LiveView) {
     this.overlay.draw(seen, this.lineInFrame, this.index.line_distance, picture, mirrored);
     this.fillRows(this.everyGroup, counts);
@@ -306,10 +363,99 @@ export class VisitorCountingDemo {
     if (perSecond && whole.textContent !== speed) whole.textContent = speed;
   }
 
+  // ---------- The visitor's video ----------
+
+  /** Back to the video the detector has looked at; when it's on the stage already, a new one. */
+  private chooseOwn() {
+    if (!this.own || (this.mode === 'clip' && this.info === this.own.info)) return this.offerVideo();
+    this.leave();
+    this.presentOwn();
+  }
+
+  private offerVideo(message = '') {
+    this.offer('video-intro', message);
+    this.creditOwn();
+  }
+
+  private creditOwn() {
+    this.find('.credit').textContent =
+      `Your video stays on your device: nothing is sent. ${SMALL_DETECTOR} It looks at ${PER_SECOND} pictures a second; ` +
+      'the boxes in between are filled in.';
+  }
+
+  private presentOwn() {
+    const { info, clip, url } = this.own!;
+    this.creditOwn();
+    this.present(info, clip, url);
+  }
+
+  private async lookAt(file: File) {
+    const { index } = this;
+    const video = new OwnVideo(this.video, file, {
+      model: `${this.base}yolox_nano.onnx`,
+      groups: index.groups.map((g) => g.classes),
+      confidences: index.confidences,
+    });
+    this.analysis = video;
+    const progress = this.find('.video-intro .progress');
+    this.find<HTMLButtonElement>('.choose').disabled = true;
+    try {
+      progress.textContent = 'Opening the video…';
+      this.video.removeAttribute('poster');
+      this.video.dataset.clip = OWN;
+      await video.open();
+      if (this.analysis !== video) return; // something else was chosen meanwhile
+      progress.textContent = 'Loading the detector…';
+      await video.loadDetector();
+      if (this.analysis !== video) return;
+
+      this.lines.delete(OWN);
+      this.enter('analysis');
+      const info: Showing = { name: OWN, groups: this.everyGroup, line: MIDDLE };
+      this.fit(info, video.toClip());
+      this.recount();
+      const bar = this.find<HTMLProgressElement>('progress');
+      const started = performance.now();
+      bar.value = 0;
+      this.find('.whole').textContent = 'The detector is looking at your video. You can place the line meanwhile.';
+      await video.look((picture, found, done) => {
+        const seen = found
+          .filter((d) => d.score >= this.confidence)
+          .map(({ group, box }) => ({ group, box, trail: [], counted: false }));
+        this.overlay.draw(seen, this.lineInFrame, index.line_distance, picture);
+        bar.value = done;
+        this.sayTimeLeft(((performance.now() - started) / 1000) * (1 / done - 1), done);
+      });
+      if (this.analysis !== video) return;
+
+      this.analysis = null;
+      if (this.own) URL.revokeObjectURL(this.own.url);
+      if (!video.whole) info.part = `The first ${Math.round(video.seconds)} seconds`;
+      this.own = { info, clip: video.toClip(), url: video.url };
+      this.presentOwn();
+    } catch (error) {
+      if (this.analysis !== video) return;
+      const unreadable = error instanceof UnreadableVideo;
+      if (!unreadable) console.error(error);
+      this.offerVideo(
+        unreadable ? 'This browser can’t play that video.' : 'The detector could not start in this browser.',
+      );
+    }
+  }
+
+  /** In steps, or a screen reader would never be done with it. */
+  private sayTimeLeft(seconds: number, done: number) {
+    if (done < 0.03) return; // too early to tell
+    const rounded = Math.ceil(seconds / 10) * 10;
+    const left = rounded >= 90 ? `about ${Math.round(rounded / 60)} minutes` : `about ${rounded} seconds`;
+    const text = `The detector is looking at your video: ${left} to go. You can place the line meanwhile.`;
+    const whole = this.find('.whole');
+    if (whole.textContent !== text) whole.textContent = text;
+  }
+
   // ---------- The page around it ----------
 
-  private showCredit() {
-    const { about, author, source, licence, licence_url, changes } = this.info;
+  private showCredit({ about, author, source, licence, licence_url, changes }: ClipInfo) {
     const link = (text: string, href: string) => {
       const a = document.createElement('a');
       a.href = href;
@@ -358,9 +504,10 @@ export class VisitorCountingDemo {
     return this.index.groups.map((_, i) => i);
   }
 
-  /** What is on the stage: a clip's name, or the camera. */
+  /** What the line is for: a clip's name, the camera, or the visitor's video. */
   private get source(): string {
-    return this.live ? CAMERA : this.info.name;
+    if (this.mode === 'clip') return this.info.name;
+    return this.live ? CAMERA : OWN;
   }
 
   private get size(): { width: number; height: number } {
@@ -368,7 +515,7 @@ export class VisitorCountingDemo {
   }
 
   private get line(): Line {
-    const [ax, ay, bx, by] = this.live ? CAMERA_LINE : this.info.line;
+    const [ax, ay, bx, by] = this.mode === 'clip' ? this.info.line : MIDDLE;
     return this.lines.get(this.source) ?? { a: { x: ax, y: ay }, b: { x: bx, y: by } };
   }
 
@@ -399,6 +546,7 @@ export class VisitorCountingDemo {
       this.fillRows(this.everyGroup, []);
       return;
     }
+    if (this.mode !== 'clip') return;
     this.counts = countTracks(this.tracks.tracks, this.lineInFrame, this.index.line_distance);
     this.find('.marks').replaceChildren(
       ...this.counts.map(({ frame, group }) => {
@@ -412,14 +560,14 @@ export class VisitorCountingDemo {
       .map((group) => ({ group, n: this.counts.filter((c) => c.group === group).length }))
       .filter(({ n }) => n)
       .map(({ group, n }) => `${n} ${this.index.groups[group][n === 1 ? 'one' : 'many']}`);
-    this.find('.whole').textContent = totals.length
-      ? `Whole clip: ${list.format(totals)}.`
-      : 'Whole clip: nothing gets to the line.';
+    this.find('.whole').textContent =
+      `${this.info.part ?? 'Whole clip'}: ${totals.length ? list.format(totals) : 'nothing gets to the line'}.`;
     this.draw();
   }
 
   private draw() {
-    if (this.live) return this.overlay.draw([], this.lineInFrame, this.index.line_distance); // until the next picture
+    // until the next picture of the camera, or of the visitor's video
+    if (this.mode !== 'clip') return this.overlay.draw([], this.lineInFrame, this.index.line_distance);
     const { frame } = this;
     const { tracks, byFrame } = this.tracks;
     const soFar = this.counts.filter((c) => c.frame <= frame);

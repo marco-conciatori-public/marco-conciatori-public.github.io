@@ -1,5 +1,5 @@
-// The detector of the camera mode, in a thread of its own so that the page stays smooth. ONNX Runtime Web runs the
-// model on the visitor's processor (WebAssembly); pictures come from the page and nothing goes anywhere else.
+// The detector of the visitor's camera and video, in a thread of its own so that the page stays smooth. ONNX Runtime Web
+// runs the model on the visitor's processor (WebAssembly); pictures come from the page and nothing goes anywhere else.
 
 import * as ort from 'onnxruntime-web/wasm';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';

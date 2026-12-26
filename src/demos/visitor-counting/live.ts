@@ -1,8 +1,8 @@
-// The camera mode: the visitor's camera, the detector (detector.worker.ts), the tracker and the project's counting
+// The camera mode: the visitor's camera, the detector (detector.ts), the tracker and the project's counting
 // rule, picture after picture. Nothing is recorded, and no picture leaves the browser.
 
 import { centreOf, type Line, type Side } from './count.ts';
-import type { Reply, Request } from './detector.worker.ts';
+import { Detector, type DetectorSetting } from './detector.ts';
 import type { Seen } from './overlay.ts';
 import { Tracker } from './tracker.ts';
 import type { Detection } from './yolox.ts';
@@ -10,9 +10,7 @@ import type { Detection } from './yolox.ts';
 const WIDTH = 640; // asked of the camera; the project's 40 pixels around the line are for a picture of this kind
 const PATIENCE = 20; // pictures over which the speed is averaged
 
-export interface LiveSetting {
-  model: string;
-  groups: number[][];
+export interface LiveSetting extends DetectorSetting {
   trail: number;
 }
 
@@ -33,7 +31,7 @@ export class LiveCounter {
   paused = false;
 
   private stream: MediaStream | null = null;
-  private worker: Worker | null = null;
+  private detector: Detector | null = null;
   private tracker: Tracker;
   private counts: LiveView['counts'] = [];
   private times: number[] = [];
@@ -50,7 +48,7 @@ export class LiveCounter {
   }
 
   static get possible(): boolean {
-    return Boolean(navigator.mediaDevices?.getUserMedia) && 'OffscreenCanvas' in window && 'createImageBitmap' in window;
+    return Boolean(navigator.mediaDevices?.getUserMedia) && Detector.possible;
   }
 
   get size(): { width: number; height: number } {
@@ -73,8 +71,8 @@ export class LiveCounter {
 
   /** Downloads the detector and starts it. */
   async loadDetector() {
-    this.worker = new Worker(new URL('./detector.worker.ts', import.meta.url), { type: 'module' });
-    await this.ask({ type: 'load', model: this.setting.model, groups: this.setting.groups }, 'ready');
+    this.detector = new Detector();
+    await this.detector.load(this.setting);
   }
 
   run() {
@@ -92,26 +90,14 @@ export class LiveCounter {
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     this.video.srcObject = null;
-    this.worker?.terminate();
-    this.worker = null;
+    this.detector?.close();
+    this.detector = null;
   }
 
   /** Forgets the counts; whoever is in the picture can count again. */
   recount() {
     this.counts = [];
     this.tracker.recount();
-  }
-
-  private ask<T extends Reply['type']>(request: Request, expected: T, transfer: Transferable[] = []) {
-    const worker = this.worker!;
-    return new Promise<Extract<Reply, { type: T }>>((resolve, reject) => {
-      worker.onmessage = ({ data }: MessageEvent<Reply>) => {
-        if (data.type === expected) resolve(data as Extract<Reply, { type: T }>);
-        else reject(new Error(data.type === 'failed' ? data.reason : `unexpected reply: ${data.type}`));
-      };
-      worker.onerror = (event) => reject(new Error(event.message || 'the detector could not be loaded'));
-      worker.postMessage(request, transfer);
-    });
   }
 
   /** Notes when the camera has given a new picture. */
@@ -141,7 +127,7 @@ export class LiveCounter {
       const now = performance.now();
       const picture = await createImageBitmap(this.video);
       if (!this.running) return picture.close();
-      const found = await this.ask({ type: 'detect', picture, threshold: this.confidence }, 'found', [picture]);
+      const found = await this.detector!.detect(picture, this.confidence);
       if (!this.running) return found.picture.close();
       this.times.push(now);
       if (this.times.length > PATIENCE) this.times.shift();

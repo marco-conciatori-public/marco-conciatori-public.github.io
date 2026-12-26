@@ -1,13 +1,14 @@
 ---
 // Interactive demo for the visitor counting project: a clip with what the detector saw drawn on it, and a line to place
-// that counts what gets to it. Or the same on the visitor's camera, with a small detector running in the browser.
+// that counts what gets to it. Or the same on the visitor's camera or on a video of theirs, with a small detector running
+// in the browser.
 //
 // The code is in src/demos/visitor-counting/ and is loaded, with the first clip, only when the demo comes close to the
-// screen; the detector (about 8 MB) only when the visitor starts the camera. The clips and the detections are made by
-// tools/visitor-counting/export_clips.py, into public/demos/visitor-counting/.
+// screen; the detector (about 8 MB) only when the visitor starts the camera or chooses a video. The clips and the
+// detections are made by tools/visitor-counting/export_clips.py, into public/demos/visitor-counting/.
 ---
 
-<section class="count-demo" aria-labelledby="count-demo-title" data-base="/demos/visitor-counting/">
+<section class="count-demo" aria-labelledby="count-demo-title" data-mode="clip" data-base="/demos/visitor-counting/">
   <h2 id="count-demo-title">Place the line</h2>
   <p class="hint">
     Drag the white line, or its ends, to where you would count. Each object counts once, when the centre of its box
@@ -26,7 +27,7 @@
         ></button>
         <button class="end" type="button" data-end="b" aria-label="Second end of the counting line: the arrow keys move it"
         ></button>
-        <div class="intro" hidden>
+        <div class="intro camera-intro">
           <p>
             Point your phone at a street, or walk past your laptop. This time the detector runs here, in your browser: it
             is an 8 MB download, and the camera’s picture never leaves your device.
@@ -34,6 +35,20 @@
           <button class="start" type="button">Start the camera</button>
           <p class="progress" role="status"></p>
         </div>
+        <div class="intro video-intro">
+          <p>
+            Choose a video of a street, a path or your pets; best if the camera stands still. The detector runs here, in
+            your browser: it is an 8 MB download, and the video never leaves your device. It looks at the first two
+            minutes.
+          </p>
+          <button class="choose" type="button">Choose a video</button>
+          <input class="file" type="file" accept="video/*" hidden />
+          <p class="progress" role="status"></p>
+        </div>
+      </div>
+      <div class="analysis">
+        <progress max="1" value="0" aria-label="How much of your video the detector has looked at"></progress>
+        <button class="stop" type="button">Stop here</button>
       </div>
       <div class="transport" hidden>
         <button class="play" type="button" aria-label="Play">
@@ -200,24 +215,26 @@
     display: none;
   }
 
-  /* Clip or camera. Before the camera starts there is only the introduction; then the canvas shows the pictures the
-     detector looked at, so the camera's own video stays invisible (but not display: none, or some browsers stop it). */
+  /* A clip, the visitor's camera or their video: demo.ts sets data-mode. Before the camera or the video there is only an
+     introduction. While the detector works, the canvas shows the pictures it looked at, so the camera's own video stays
+     invisible (but not display: none, or some browsers stop it). */
   .stage .camera {
     opacity: 0;
   }
 
-  .on-camera .stage .clip,
-  .on-camera .transport,
-  .on-camera:not(.live) .stage canvas,
-  .on-camera:not(.live) .end,
-  .on-camera:not(.live) .reset {
+  [data-mode='camera'] .stage .clip,
+  [data-mode$='-intro'] .stage .clip,
+  [data-mode$='-intro'] .stage canvas,
+  [data-mode$='-intro'] .end,
+  [data-mode$='-intro'] .reset,
+  .count-demo:not([data-mode='clip']) .transport {
     display: none;
   }
 
   .intro {
     position: absolute;
     inset: 0;
-    display: flex;
+    display: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -227,8 +244,9 @@
     cursor: auto;
   }
 
-  .intro[hidden] {
-    display: none;
+  [data-mode='camera-intro'] .camera-intro,
+  [data-mode='video-intro'] .video-intro {
+    display: flex;
   }
 
   .intro p {
@@ -242,7 +260,8 @@
     color: var(--muted);
   }
 
-  .start {
+  .start,
+  .choose {
     min-height: 2.5rem;
     padding: 0.4rem 1rem;
     font-weight: 600;
@@ -251,7 +270,8 @@
     border-color: var(--accent);
   }
 
-  .start:disabled {
+  .start:disabled,
+  .choose:disabled {
     opacity: 0.5;
     cursor: default;
   }
@@ -301,6 +321,28 @@
     display: none;
   }
 
+  .analysis {
+    display: none;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  [data-mode='analysis'] .analysis {
+    display: flex;
+  }
+
+  .analysis progress {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+  }
+
+  .stop {
+    min-height: 2.5rem;
+    padding: 0.3rem 0.75rem;
+  }
+
   button {
     font: inherit;
     color: var(--text);
@@ -310,7 +352,7 @@
     cursor: pointer;
   }
 
-  button:not(.end, .start):hover {
+  button:not(.end, .start, .choose):hover {
     border-color: var(--muted);
   }
 
