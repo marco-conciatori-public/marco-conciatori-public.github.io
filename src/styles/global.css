@@ -272,9 +272,27 @@ code {
   margin-top: var(--space-1);
 }
 
-/* A picture in a Markdown write-up. */
-.prose img {
+/* A picture or a video in a Markdown write-up. */
+.prose img,
+.prose video {
   border-radius: var(--radius);
+}
+
+.prose figure {
+  margin-inline: 0;
+  margin-bottom: 0;
+}
+
+.prose video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.prose figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 /* Inline SVG icon (src/components/Icon.astro), sized to the text. */
