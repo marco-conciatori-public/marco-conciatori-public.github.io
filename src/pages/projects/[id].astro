@@ -107,6 +107,21 @@ const hasBody = Boolean(project.body?.trim());
   </article>
 </BaseLayout>
 
+<script>
+  // A click anywhere on a video starts it. Chrome ignores those on a video it has not loaded yet (preload="none"), and
+  // handles them itself once it has; others may do it from the start. So this acts after the browser, only if it did nothing.
+  // Clicks on the controls don't get here. For a tap Chrome sends no click, only the end of the touch.
+  for (const video of document.querySelectorAll<HTMLVideoElement>('.prose video[controls]')) {
+    const startIfIgnored = () => {
+      if (video.paused && video.readyState === HTMLMediaElement.HAVE_NOTHING) video.play().catch(() => {});
+    };
+    video.addEventListener('click', () => setTimeout(startIfIgnored));
+    video.addEventListener('pointerup', (event) => {
+      if (event.pointerType === 'touch') setTimeout(startIfIgnored, 300);
+    });
+  }
+</script>
+
 <style>
   .crumb {
     margin-bottom: var(--space-3);
